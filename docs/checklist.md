@@ -1,0 +1,268 @@
+# Checklist chuyển Saffi sang Laravel Rust
+
+Đối chiếu với `saffiliate-php-api`. Tick xác nhận phần đã port và có bằng chứng kiểm tra tương ứng. Các tính năng chưa hoàn thiện giữ ô trống.
+
+## Cấu hình và giao diện
+
+- [x] Kiểm kê biến môi trường từ mẫu PHP và các lời gọi `env()` trong ứng dụng.
+- [x] Thêm tên biến tích hợp vào `.env.example` với giá trị trống cho secret. Giữ `.env` đang sử dụng.
+- [x] Bật driver MySQL/MariaDB và chạy migration nền cùng bảng `system_configs` trên MariaDB test.
+- [ ] Port đủ schema nghiệp vụ và kiểm chứng đường nâng cấp từ dữ liệu PHP.
+- [ ] Đăng nhập `/dang-nhap`, đăng nhập Google, chuyển hướng admin/user, lưu phiên và đăng xuất.
+- [ ] Trang chủ `/` gồm converter affiliate, ưu đãi Shopee và leaderboard.
+- [x] Trang hướng dẫn `/huong-dan` và trang hỗ trợ `/ho-tro` trên React, Ant Design và Tailwind.
+- [ ] Trang quà tặng `/qua-tang`, lịch sử và đổi S-Point, bảng xếp hạng, ưu đãi early bird.
+- [ ] Trang `/hoan-tien`, `/gioi-thieu`, `/don-hang`, `/ho-so` và `/tai-chinh`.
+- [ ] Khu quản trị gồm tổng quan, analytics, đơn hàng, rút tiền, user, blacklist, lịch sử giao dịch, lịch sử link, công cụ và quà điểm danh.
+- [ ] Cài đặt admin gồm cấu hình chung, Shopee, TikTok, Lazada, ảnh branding và email template.
+- [ ] Trang 404, chuyển hướng `/r/:code`, PWA, metadata và trải nghiệm mobile.
+
+## API và dữ liệu
+
+- [x] `GET /api/site-settings` và dữ liệu mặc định từ PHP.
+- [ ] Auth `/api/auth/{google,login,user,logout}`, user `/api/user/{update,password,list}`.
+- [ ] Middleware Bearer token, quyền admin/chủ tài nguyên, rate limit, giới hạn phân trang và xác minh chữ ký.
+- [ ] `/api/link/{convert,product/list}`, leaderboard `/api/stat/leaderboard`.
+- [ ] `/api/order`, import, đồng bộ Lazada và đồng bộ TikTok thủ công.
+- [ ] `/api/wallet`, transactions, withdrawals, duyệt rút và `/api/bank-account/{user_id}`.
+- [ ] `/api/spoint/{status,checkin,leaderboard,history,exchange,exchanges}`.
+- [ ] `/api/referral/{summary,list}` và quy tắc thưởng, chống ghi thưởng hai lần.
+- [ ] `/api/admin/system-config` gồm commission, checkin-gift, priority/blocked users, early bird, site settings, upload và Shopee cookie.
+- [ ] Admin link history, S-Point history, transaction history/overview, blacklist, analytics và link replace.
+- [ ] Admin email templates gồm danh sách, seed, xem, cập nhật, preview, gửi thử và reset.
+- [ ] Webhook TikTok, callback Lazada, analytics stat và bot Zalo link replace.
+- [ ] Port schema PHP và đối soát số dư, giao dịch, điểm, đơn hàng, referral, trạng thái và định dạng thời gian với bản sao dữ liệu.
+
+## Tích hợp, nền và kiểm thử
+
+- [ ] Tích hợp Shopee, ShopeeFood, Lazada, TikTok/Riohub, Google, Turnstile, Zalo, Resend, Telegram và R2.
+- [ ] Queue jobs gửi email và đồng bộ đơn hàng, gồm retry và chống xử lý lặp.
+- [ ] CLI `data:backup`, `more-commission-push`, `collect-analytic`, `shopee:sync-order`, `shopee:sync-order-old`, `shopeefood:sync-order`, `lazada:sync-order`, `spoint:auto-early-bird`, `spoint:reset` và `ref:seed`.
+- [ ] Port lịch PHP ở múi giờ `Asia/Ho_Chi_Minh`, kiểm thử chạy đúng giờ và không ghi trùng.
+- [ ] Kiểm thử hợp đồng HTTP, xác thực, phân quyền, nghiệp vụ tiền/điểm, đồng bộ/webhook, giao diện và triển khai.
+
+## Ánh xạ môi trường
+
+| Laravel PHP | Laravel Rust |
+|---|---|
+| `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | `DATABASE_URL`; dùng scheme `mariadb://` cho MariaDB, `mysql://` cho MySQL |
+| `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD` | `REDIS_URL` |
+| `CACHE_DRIVER` | `CACHE_STORE` |
+| `BROADCAST_DRIVER` | `BROADCAST_CONNECTION` |
+| `APP_KEY`, OAuth, bot và dịch vụ bên ngoài | Cấu hình secret tại từng môi trường. Kiểm tra tương thích session/token khi chuyển hệ thống. |
+| `TELEGRAM_SEND_MESSAGE_API` trong mẫu PHP | PHP runtime đọc `TELEGRAM_POST_MESSAGE_API`; mẫu Rust dùng tên runtime. |
+
+### Tên biến PHP đã kiểm kê
+
+- `ABLY_KEY`
+- `APP_DEBUG`
+- `APP_ENV`
+- `APP_KEY`
+- `APP_NAME`
+- `APP_TIMEZONE`
+- `APP_URL`
+- `ASSET_URL`
+- `AWS_ACCESS_KEY_ID`
+- `AWS_BUCKET`
+- `AWS_DEFAULT_REGION`
+- `AWS_ENDPOINT`
+- `AWS_SECRET_ACCESS_KEY`
+- `AWS_URL`
+- `AWS_USE_PATH_STYLE_ENDPOINT`
+- `BCRYPT_ROUNDS`
+- `BROADCAST_DRIVER`
+- `CACHE_DRIVER`
+- `CACHE_PREFIX`
+- `DATABASE_URL`
+- `DB_CONNECTION`
+- `DB_DATABASE`
+- `DB_ENCRYPT`
+- `DB_FOREIGN_KEYS`
+- `DB_HOST`
+- `DB_PASSWORD`
+- `DB_PORT`
+- `DB_SOCKET`
+- `DB_TRUST_SERVER_CERTIFICATE`
+- `DB_USERNAME`
+- `DYNAMODB_CACHE_TABLE`
+- `DYNAMODB_ENDPOINT`
+- `FILESYSTEM_DISK`
+- `FRONTEND_URL`
+- `GOOGLE_CLIENT_ID`
+- `GOOGLE_CLIENT_SECRET`
+- `GOOGLE_REDIRECT_URI`
+- `LAZADA_API_URL`
+- `LAZADA_APP_KEY`
+- `LAZADA_APP_SECRET`
+- `LAZADA_USER_TOKEN`
+- `LOG_CHANNEL`
+- `LOG_DEPRECATIONS_CHANNEL`
+- `LOG_LEVEL`
+- `LOG_PAPERTRAIL_HANDLER`
+- `LOG_SLACK_WEBHOOK_URL`
+- `LOG_STDERR_FORMATTER`
+- `MAILGUN_DOMAIN`
+- `MAILGUN_ENDPOINT`
+- `MAILGUN_SECRET`
+- `MAIL_EHLO_DOMAIN`
+- `MAIL_ENCRYPTION`
+- `MAIL_FROM_ADDRESS`
+- `MAIL_FROM_NAME`
+- `MAIL_HOST`
+- `MAIL_LOG_CHANNEL`
+- `MAIL_MAILER`
+- `MAIL_PASSWORD`
+- `MAIL_PORT`
+- `MAIL_SENDMAIL_PATH`
+- `MAIL_URL`
+- `MAIL_USERNAME`
+- `MEMCACHED_HOST`
+- `MEMCACHED_PASSWORD`
+- `MEMCACHED_PERSISTENT_ID`
+- `MEMCACHED_PORT`
+- `MEMCACHED_USERNAME`
+- `MYSQL_ATTR_SSL_CA`
+- `PAPERTRAIL_PORT`
+- `PAPERTRAIL_URL`
+- `POSTMARK_TOKEN`
+- `PUSHER_APP_CLUSTER`
+- `PUSHER_APP_ID`
+- `PUSHER_APP_KEY`
+- `PUSHER_APP_SECRET`
+- `PUSHER_HOST`
+- `PUSHER_PORT`
+- `PUSHER_SCHEME`
+- `QUEUE_CONNECTION`
+- `QUEUE_FAILED_DRIVER`
+- `R2_ACCESS_KEY_ID`
+- `R2_BUCKET`
+- `R2_ENDPOINT`
+- `R2_REGION`
+- `R2_SECRET_ACCESS_KEY`
+- `R2_URL`
+- `REDIS_CACHE_DB`
+- `REDIS_CLIENT`
+- `REDIS_CLUSTER`
+- `REDIS_DB`
+- `REDIS_HOST`
+- `REDIS_PASSWORD`
+- `REDIS_PORT`
+- `REDIS_PREFIX`
+- `REDIS_QUEUE`
+- `REDIS_URL`
+- `REDIS_USERNAME`
+- `RESEND_API_KEY`
+- `RESEND_COMMISSION_EMAIL`
+- `RESEND_TRACKING_ADMIN_EMAIL`
+- `RESEND_TRACKING_EMAIL`
+- `SANCTUM_STATEFUL_DOMAINS`
+- `SANCTUM_TOKEN_PREFIX`
+- `SESSION_CONNECTION`
+- `SESSION_COOKIE`
+- `SESSION_DOMAIN`
+- `SESSION_DRIVER`
+- `SESSION_LIFETIME`
+- `SESSION_SECURE_COOKIE`
+- `SESSION_STORE`
+- `SHOPEE_AFFILIATE_ID`
+- `SHOPEE_BASE_API`
+- `SHOPEE_BASE_API_HANDLE`
+- `SHOPEE_BLACKLIST_AFFILIATE_ID`
+- `SHOPEE_FETCH_PRODUCT_API`
+- `SHOPEE_FETCH_PRODUCT_API_KEY`
+- `SQS_PREFIX`
+- `SQS_QUEUE`
+- `SQS_SUFFIX`
+- `TELEGRAM_BOT_TOKEN`
+- `TELEGRAM_CHAT_ID`
+- `TELEGRAM_POST_MESSAGE_API`
+- `TELEGRAM_SEND_MESSAGE_API`
+- `TIKTOK_BASE_API`
+- `TIKTOK_BASE_API_CREATOR`
+- `TIKTOK_BASE_API_KEY`
+- `TIKTOK_POSTBACK_SECRET`
+- `TURNSTILE_SECRET_KEY`
+- `TURNSTILE_SITE_KEY`
+- `VIEW_COMPILED_PATH`
+- `VITE_GOOGLE_CLIENT_ID`
+- `VITE_PUSHER_APP_CLUSTER`
+- `VITE_PUSHER_APP_KEY`
+- `VITE_PUSHER_HOST`
+- `VITE_PUSHER_PORT`
+- `VITE_PUSHER_SCHEME`
+- `ZALO_BOT_API_KEY`
+
+## Danh sách endpoint PHP
+
+- [ ] `POST /api/auth/google`
+- [ ] `POST /api/auth/login`
+- [x] `GET /api/site-settings`
+- [ ] `GET /api/auth/user`
+- [ ] `POST /api/auth/logout`
+- [ ] `PUT /api/user/update`
+- [ ] `POST /api/user/password`
+- [ ] `GET /api/user/list`
+- [ ] `POST /api/link/convert`
+- [ ] `GET /api/link/product/list`
+- [ ] `GET /api/order`
+- [ ] `POST /api/order/import`
+- [ ] `POST /api/order/lazada/sync`
+- [ ] `POST /api/order/manual-sync`
+- [ ] `GET /api/stat/leaderboard`
+- [ ] `GET /api/wallet`
+- [ ] `GET /api/wallet/withdrawals`
+- [ ] `GET /api/wallet/transactions`
+- [ ] `PUT /api/wallet/withdrawals/{wallet_trans_id}/status`
+- [ ] `POST /api/wallet/withdraw`
+- [ ] `GET /api/spoint/status`
+- [ ] `POST /api/spoint/checkin`
+- [ ] `GET /api/spoint/leaderboard`
+- [ ] `GET /api/spoint/history`
+- [ ] `POST /api/spoint/exchange`
+- [ ] `GET /api/spoint/exchanges`
+- [ ] `GET /api/referral/summary`
+- [ ] `GET /api/referral/list`
+- [ ] `GET /api/bank-account/{user_id}`
+- [ ] `PUT /api/bank-account/{user_id}`
+- [ ] `GET /api/admin/link-history`
+- [ ] `GET /api/admin/system-config`
+- [ ] `POST /api/admin/system-config`
+- [ ] `GET /api/admin/system-config/commission`
+- [ ] `PUT /api/admin/system-config/commission`
+- [ ] `GET /api/admin/system-config/checkin-gift`
+- [ ] `PUT /api/admin/system-config/checkin-gift`
+- [ ] `GET /api/admin/system-config/checkin-gift/priority-users`
+- [ ] `PUT /api/admin/system-config/checkin-gift/priority-users`
+- [ ] `GET /api/admin/system-config/checkin-gift/blocked-users`
+- [ ] `PUT /api/admin/system-config/checkin-gift/blocked-users`
+- [ ] `POST /api/admin/system-config/checkin-gift/trigger-auto-early-bird`
+- [ ] `GET /api/admin/spoint-transactions`
+- [ ] `PUT /api/admin/system-config/site-settings`
+- [ ] `POST /api/admin/system-config/site-settings/assets/{asset}`
+- [ ] `GET /api/admin/system-config/shopee_cookie`
+- [ ] `PUT /api/admin/system-config/shopee_cookie`
+- [ ] `GET /api/admin/history-transaction`
+- [ ] `GET /api/admin/history-transaction/{user_id}`
+- [ ] `GET /api/admin/history-transaction/{user_id}/overview`
+- [ ] `GET /api/admin/blacklist-commission`
+- [ ] `POST /api/admin/blacklist-commission`
+- [ ] `DELETE /api/admin/blacklist-commission/{id}`
+- [ ] `GET /api/admin/analytics`
+- [ ] `POST /api/admin/link/replace`
+- [ ] `GET /api/admin/email-templates`
+- [ ] `POST /api/admin/email-templates/seed`
+- [ ] `GET /api/admin/email-templates/{key}`
+- [ ] `PUT /api/admin/email-templates/{key}`
+- [ ] `POST /api/admin/email-templates/{key}/preview`
+- [ ] `POST /api/admin/email-templates/{key}/send-test`
+- [ ] `POST /api/admin/email-templates/{key}/reset`
+- [ ] `POST /api/postback/sync/tiktok`
+- [ ] `GET /api/postback/sync/lazada`
+- [ ] `GET /api/analytics/stat`
+- [ ] `POST /api/link/replace`
+
+## Kết quả kiểm chứng
+
+- Build Vite và kiểm tra TypeScript thành công.
+- `cargo check --offline` và `cargo fmt --check` thành công.
+- Hai test HTTP trong `tests/site_settings.rs` thành công trên các database cô lập có tiền tố `saffi_port_test`. Tài khoản test cần quyền tạo database.
