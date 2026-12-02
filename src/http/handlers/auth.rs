@@ -61,6 +61,13 @@ pub struct ApiGoogleLogin {
     ref_code: Option<String>,
 }
 
+#[laravel::query]
+pub struct ApiUserListQuery {
+    search: Option<String>,
+    rank: Option<String>,
+    limit: Option<u64>,
+}
+
 #[laravel::input]
 #[validate(authenticated)]
 pub struct ApiPasswordUpdate {
@@ -490,6 +497,56 @@ pub async fn api_update_user(
     Ok(Json(serde_json::json!({
         "success": true,
         "data": user,
+        "message": "The request has succeeded."
+    })))
+}
+
+pub async fn api_user_list(
+    Authenticated(admin): Authenticated<User>,
+    Query(query): Query<ApiUserListQuery>,
+) -> laravel::Result<Json<serde_json::Value>> {
+    if admin.role != "admin" {
+        return Err(laravel::abort(403));
+    }
+
+    let limit = query.limit.unwrap_or(10);
+    if ![10, 20, 50, 100].contains(&limit) {
+        return Err(laravel::abort(422));
+    }
+
+    let mut users = User::query()
+        .left_join("wallets", User::id.eq(Wallet::user_id))
+        .with(User::wallet)
+        .filter(User::role.ne("admin"))
+        .order_by(Wallet::available_balance.desc())
+        .order_by(User::created_at.desc());
+    if let Some(search) = query.search.as_deref().filter(|value| !value.is_empty()) {
+        let pattern = format!("%{search}%");
+        users = users.filter(User::name.like(&pattern) | User::email.like(&pattern));
+    }
+    if let Some(rank) = query.rank.as_deref().filter(|value| !value.is_empty()) {
+        users = users.filter(User::rank.eq(rank));
+    }
+
+    let page = users.paginate(limit).await?.with_query_string();
+    let page = page.map(|user| {
+        let mut value = serde_json::to_value(&user).unwrap_or(serde_json::Value::Null);
+        if let Some(wallet) = value.get_mut("wallet") {
+            let available_balance = wallet
+                .get("available_balance")
+                .cloned()
+                .unwrap_or(serde_json::Value::Null);
+            *wallet = serde_json::json!({
+                "user_id": user.id,
+                "availableBalance": available_balance,
+            });
+        }
+        value
+    });
+
+    Ok(Json(serde_json::json!({
+        "success": true,
+        "data": page,
         "message": "The request has succeeded."
     })))
 }

@@ -15,5 +15,7 @@ pub fn routes(route: &mut Router) {
         route.post("/auth/logout", auth::api_logout);
         route.put("/user/update", auth::api_update_user);
         route.post("/user/password", auth::api_update_password);
+        route.get("/user/list", auth::api_user_list);
+        route.post("/link/convert", crate::http::handlers::link::convert);
     });
 }

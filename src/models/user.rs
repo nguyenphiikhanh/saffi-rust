@@ -1,7 +1,7 @@
 use laravel::auth::{Authenticatable, RememberToken};
 use laravel::hash::PasswordHash;
 use laravel::mail::Address;
-use laravel::model::{Faker, IntoCreate, create, factory, model};
+use laravel::model::{Faker, HasOne, IntoCreate, create, factory, model};
 use laravel::time::Timestamp;
 
 #[model]
@@ -26,6 +26,8 @@ pub struct User {
     pub referred_at: Option<Timestamp>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
+    #[has_one]
+    pub wallet: HasOne<crate::models::Wallet>,
 }
 
 impl From<&User> for Address {
