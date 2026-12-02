@@ -139,7 +139,6 @@ pub async fn send_reset_link(
     ))
 }
 
-#[laravel::auth::page(reset_password)]
 pub async fn show_reset_password(
     passwords: Passwords<User>,
     Query(query): Query<ResetPasswordQuery>,

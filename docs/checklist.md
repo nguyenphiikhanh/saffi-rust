@@ -38,12 +38,14 @@ Chạy cấu hình mặc định bằng `cargo run -- db:seed`.
 - [ ] Kiểm thử hợp đồng HTTP cho auth API (bao gồm Google trên staging với credentials thật).
 - [ ] Quyền admin/chủ tài nguyên, giới hạn phân trang và xác minh chữ ký; API login đã có rate limit.
 - [x] Nhánh TikTok (`type=2`) của `POST /api/link/convert`: gọi Riohub, ghi `link_generations`, trả `productInfo` và khoảng hoa hồng.
-- [ ] Nhánh Shopee/ShopeeFood/Lazada của `POST /api/link/convert`, `GET /api/link/product/list` và leaderboard `/api/stat/leaderboard`.
+- [x] Nhánh Shopee (`type=1`) của `POST /api/link/convert`: lấy product info, ưu tiên short link, fallback affiliate `an_redir`, áp blacklist và lưu lịch sử.
+- [x] Nhánh ShopeeFood (`type=4`): logic batch và admin lưu cookie vào cache Rust-readable đã có. Cookie PHP cũ dùng cache serialized không tự đọc được; cần lưu lại cookie qua endpoint Rust.
+- [ ] Nhánh Lazada của `POST /api/link/convert`, `GET /api/link/product/list` và leaderboard `/api/stat/leaderboard`.
 - [ ] `/api/order`, import, đồng bộ Lazada và đồng bộ TikTok thủ công.
 - [ ] `/api/wallet`, transactions, withdrawals, duyệt rút và `/api/bank-account/{user_id}`.
 - [ ] `/api/spoint/{status,checkin,leaderboard,history,exchange,exchanges}`.
 - [ ] `/api/referral/{summary,list}` và quy tắc thưởng, chống ghi thưởng hai lần.
-- [ ] `/api/admin/system-config` gồm commission, checkin-gift, priority/blocked users, early bird, site settings, upload và Shopee cookie.
+- [ ] `/api/admin/system-config` gồm commission, checkin-gift, priority/blocked users, early bird, site settings và upload; riêng cấu hình Shopee cookie đã port.
 - [ ] Admin link history, S-Point history, transaction history/overview, blacklist, analytics và link replace.
 - [ ] Admin email templates gồm danh sách, seed, xem, cập nhật, preview, gửi thử và reset.
 - [ ] Webhook TikTok, callback Lazada, analytics stat và bot Zalo link replace.
@@ -220,7 +222,7 @@ Chạy cấu hình mặc định bằng `cargo run -- db:seed`.
 - [x] `POST /api/user/password`
 - [x] `GET /api/user/list`
 - [ ] `POST /api/link/convert`
-  - TikTok (`type=2`) đã port; endpoint vẫn pending cho tới khi hoàn thiện các nhánh còn lại.
+  - TikTok (`type=2`), Shopee (`type=1`) và ShopeeFood (`type=4`) đã port; endpoint vẫn còn các nhánh chưa hoàn thiện.
 - [ ] `GET /api/link/product/list`
 - [ ] `GET /api/order`
 - [ ] `POST /api/order/import`
@@ -257,8 +259,8 @@ Chạy cấu hình mặc định bằng `cargo run -- db:seed`.
 - [ ] `GET /api/admin/spoint-transactions`
 - [ ] `PUT /api/admin/system-config/site-settings`
 - [ ] `POST /api/admin/system-config/site-settings/assets/{asset}`
-- [ ] `GET /api/admin/system-config/shopee_cookie`
-- [ ] `PUT /api/admin/system-config/shopee_cookie`
+- [x] `GET /api/admin/system-config/shopee_cookie`
+- [x] `PUT /api/admin/system-config/shopee_cookie`
 - [ ] `GET /api/admin/history-transaction`
 - [ ] `GET /api/admin/history-transaction/{user_id}`
 - [ ] `GET /api/admin/history-transaction/{user_id}/overview`
@@ -283,6 +285,6 @@ Chạy cấu hình mặc định bằng `cargo run -- db:seed`.
 
 - Build Vite và kiểm tra TypeScript thành công.
 - `cargo check`, `rustfmt --check` cho toàn bộ migration và `git diff --check` thành công sau khi thêm kiểm tra bảng tồn tại.
-- API Google, user update/list và nhánh TikTok của link convert: `cargo check --offline`, unit tests thư viện (2 tests) và `git diff --check` thành công; chưa thử Google/TikTok thật trên staging hoặc đối chiếu API bằng integration test.
+- API Google, user update/list, nhánh TikTok/Shopee/ShopeeFood của link convert và Shopee cookie admin: `cargo check --offline`, `cargo fmt --check`, unit tests thư viện (6 tests) và `git diff --check` thành công; chưa gọi Google/TikTok/Shopee thật trên staging hoặc đối chiếu API bằng integration test.
 - Mọi migration tạo bảng hiện bỏ qua bảng đã có, giữ nguyên dữ liệu và tạo bảng còn thiếu.
 - Chưa xác minh integration test trên DB mới: DB test trả về `1044 Access denied` khi tài khoản `saffi` kết nối các DB cô lập `saffi_1`/`saffi_2`; cần cấp quyền tạo/truy cập DB test. Vì vậy mục kiểm chứng nâng cấp từ DB PHP vẫn chưa hoàn tất.

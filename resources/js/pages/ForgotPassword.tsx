@@ -1,6 +1,6 @@
 import { Head, useForm } from '@inertiajs/react';
 import { Alert, Button, Card, Input } from 'antd';
-import PublicLayout from '../layouts/PublicLayout';
+import AuthLayout from '../layouts/AuthLayout';
 
 type Props = {
     settings: { site_name: string; logo_light: string };
@@ -16,7 +16,7 @@ export default function ForgotPassword({ settings, status }: Props) {
     }
 
     return (
-        <PublicLayout name={settings.site_name} logo={settings.logo_light}>
+        <AuthLayout>
             <Head title={`Quên mật khẩu | ${settings.site_name}`} />
             <div className="mx-auto max-w-md">
                 <Card>
@@ -47,6 +47,6 @@ export default function ForgotPassword({ settings, status }: Props) {
                     </a>
                 </Card>
             </div>
-        </PublicLayout>
+        </AuthLayout>
     );
 }

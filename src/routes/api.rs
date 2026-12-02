@@ -17,5 +17,13 @@ pub fn routes(route: &mut Router) {
         route.post("/user/password", auth::api_update_password);
         route.get("/user/list", auth::api_user_list);
         route.post("/link/convert", crate::http::handlers::link::convert);
+        route.get(
+            "/admin/system-config/shopee_cookie",
+            crate::http::handlers::system_config::get_shopee_cookie,
+        );
+        route.put(
+            "/admin/system-config/shopee_cookie",
+            crate::http::handlers::system_config::update_shopee_cookie,
+        );
     });
 }
