@@ -1,5 +1,6 @@
 use laravel::auth::{Authenticatable, RememberToken};
 use laravel::hash::PasswordHash;
+use laravel::mail::Address;
 use laravel::model::{Faker, IntoCreate, create, factory, model};
 use laravel::time::Timestamp;
 
@@ -11,11 +12,24 @@ pub struct User {
     pub email: String,
     pub email_verified_at: Option<Timestamp>,
     #[serde(skip)]
-    pub password: PasswordHash,
+    pub password: Option<PasswordHash>,
     #[serde(skip)]
     pub remember_token: Option<RememberToken>,
+    #[default]
+    pub role: String,
+    #[default]
+    pub rank: String,
+    pub referral_code: String,
+    pub referred_by: Option<String>,
+    pub referred_at: Option<Timestamp>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
+}
+
+impl From<&User> for Address {
+    fn from(user: &User) -> Self {
+        Address::new(&user.email).with_name(&user.name)
+    }
 }
 
 #[factory(User)]
@@ -28,6 +42,7 @@ impl UserFactory {
             email: fake.unique().email(),
             email_verified_at: laravel::now(),
             password: "password",
+            referral_code: laravel::str::random(6).to_ascii_uppercase(),
         })
     }
 

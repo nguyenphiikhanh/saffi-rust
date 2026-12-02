@@ -8,7 +8,10 @@
 - [x] Thêm tên biến tích hợp vào `.env.example` với giá trị trống cho secret. Giữ `.env` đang sử dụng.
 - [x] Bật driver MySQL/MariaDB và chạy migration nền cùng bảng `system_configs` trên MariaDB test.
 - [ ] Port đủ schema nghiệp vụ và kiểm chứng đường nâng cấp từ dữ liệu PHP.
-- [ ] Đăng nhập `/dang-nhap`, đăng nhập Google, chuyển hướng admin/user, lưu phiên và đăng xuất.
+- [x] Đăng nhập email/mật khẩu `/dang-nhap` bằng session, giới hạn thử sai và đăng xuất.
+- [x] Đăng nhập Google qua OAuth web, lưu liên kết vào `social_accounts`, kiểm tra email đã xác minh và tạo ví cho user mới.
+- [x] Quên/đặt lại mật khẩu bằng email, link `APP_URL/reset-password?token=...`, thông báo chung và giới hạn gửi.
+- [ ] Đăng ký (chưa thấy route tương ứng trong PHP), điều hướng sau đăng nhập theo vai trò và kiểm thử auth.
 - [ ] Trang chủ `/` gồm converter affiliate, ưu đãi Shopee và leaderboard.
 - [x] Trang hướng dẫn `/huong-dan` và trang hỗ trợ `/ho-tro` trên React, Ant Design và Tailwind.
 - [ ] Trang quà tặng `/qua-tang`, lịch sử và đổi S-Point, bảng xếp hạng, ưu đãi early bird.
@@ -43,7 +46,8 @@ Chạy cấu hình mặc định bằng `cargo run -- db:seed`.
 
 ## Tích hợp, nền và kiểm thử
 
-- [ ] Tích hợp Shopee, ShopeeFood, Lazada, TikTok/Riohub, Google, Turnstile, Zalo, Resend, Telegram và R2.
+- [ ] Tích hợp Shopee, ShopeeFood, TikTok/Riohub, Turnstile, Zalo, Resend, Telegram và R2.
+- [ ] Kiểm thử OAuth Google thật với callback URL và credentials trên môi trường dev/staging.
 - [ ] Queue jobs gửi email và đồng bộ đơn hàng, gồm retry và chống xử lý lặp.
 - [ ] CLI `data:backup`, `more-commission-push`, `collect-analytic`, `shopee:sync-order`, `shopee:sync-order-old`, `shopeefood:sync-order`, `lazada:sync-order`, `spoint:auto-early-bird`, `spoint:reset` và `ref:seed`.
 - [ ] Port lịch PHP ở múi giờ `Asia/Ho_Chi_Minh`, kiểm thử chạy đúng giờ và không ghi trùng.

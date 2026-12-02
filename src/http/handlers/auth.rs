@@ -1,0 +1,324 @@
+use laravel::auth::social::{self, Provider};
+use laravel::auth::{Auth, Passwords};
+use laravel::hash::Password;
+use laravel::inertia::{self, Inertia, Page, props};
+use laravel::mail::{self, Message};
+use laravel::model::{create, update};
+use laravel::prelude::*;
+use laravel::rate_limit::{self, Limit};
+use laravel::validation::ValidRequest;
+
+use crate::http::handlers::{site_settings, welcome};
+use crate::models::{SocialAccount, User, Wallet};
+
+#[laravel::query]
+pub struct GoogleRedirectQuery {
+    #[serde(rename = "ref")]
+    ref_code: Option<String>,
+}
+
+#[laravel::input]
+#[validate(anyone)]
+pub struct ForgotPassword {
+    #[validate(required, email)]
+    email: String,
+}
+
+#[laravel::query]
+pub struct ResetPasswordQuery {
+    token: String,
+    email: String,
+}
+
+#[laravel::input]
+#[validate(anyone)]
+pub struct ResetPassword {
+    #[validate(required)]
+    token: String,
+    #[validate(required, email)]
+    email: String,
+    #[validate(required, password(min = 6), confirmed)]
+    password: Password,
+}
+
+#[laravel::input]
+#[validate(anyone)]
+pub struct Login {
+    #[transform(lowercase)]
+    #[validate(required, email)]
+    email: String,
+    #[validate(required)]
+    password: Password,
+}
+
+#[laravel::auth::page(login)]
+pub async fn show(session: Session) -> laravel::Result<Page> {
+    Ok(inertia::render(
+        "Login",
+        props! {
+            settings => site_settings::settings().await?,
+            google_error => session.pull::<String>("google_login_error"),
+            status => session.pull::<String>("auth_status"),
+        },
+    ))
+}
+
+pub async fn show_forgot_password(session: Session) -> laravel::Result<Page> {
+    Ok(inertia::render(
+        "ForgotPassword",
+        props! {
+            settings => site_settings::settings().await?,
+            status => session.pull::<String>("auth_status"),
+        },
+    ))
+}
+
+pub async fn send_reset_link(
+    passwords: Passwords<User>,
+    form: ValidRequest<ForgotPassword>,
+) -> laravel::Result<Redirect> {
+    let key = format!("password-reset:{}", form.request().ip());
+    let limit = Limit::per_minute(5);
+    rate_limit::check(&key, limit).await??;
+    rate_limit::hit(&key, limit).await?;
+
+    passwords
+        .send_reset_link_with(&form.email, async |user, token| {
+            let url = route!(show_reset_password, token = &token, email = &form.email)?;
+            let (subject, html) = reset_email_content(&user.name, &form.email, &url).await?;
+
+            mail::to(&user).queue(Message::new().subject(subject).html(html)).await
+        })
+        .await?;
+
+    Ok(Redirect::back().with(
+        "auth_status",
+        "Nếu email này có tài khoản, hướng dẫn đặt lại mật khẩu sẽ được gửi đến hộp thư.",
+    ))
+}
+
+#[laravel::auth::page(reset_password)]
+pub async fn show_reset_password(
+    passwords: Passwords<User>,
+    Query(query): Query<ResetPasswordQuery>,
+) -> laravel::Result<Page> {
+    let reset_valid = passwords.validate(&query.email, &query.token).await?.is_some();
+
+    Ok(inertia::render(
+        "ResetPassword",
+        props! {
+            settings => site_settings::settings().await?,
+            token => query.token,
+            email => query.email,
+            reset_valid,
+        },
+    ))
+}
+
+pub async fn reset_password(
+    passwords: Passwords<User>,
+    form: ValidRequest<ResetPassword>,
+) -> laravel::Result<Redirect> {
+    let key = format!("password-reset-submit:{}", form.request().ip());
+    let limit = Limit::per_minute(10);
+    rate_limit::check(&key, limit).await??;
+    rate_limit::hit(&key, limit).await?;
+
+    passwords.reset(&form.email, &form.token, &form.password).await?;
+
+    Ok(Redirect::to("/dang-nhap").with(
+        "auth_status",
+        "Mật khẩu đã được đặt lại. Bạn có thể đăng nhập bằng mật khẩu mới.",
+    ))
+}
+
+async fn reset_email_content(name: &str, email: &str, reset_url: &str) -> laravel::Result<(String, String)> {
+    let template =
+        crate::models::EmailTemplate::first_where(crate::models::EmailTemplate::key.eq("reset_password")).await?;
+
+    let year = laravel::now().year().to_string();
+    let mut subject = template
+        .as_ref()
+        .filter(|template| template.is_active)
+        .map(|template| template.subject.clone())
+        .unwrap_or_else(|| "Đặt lại mật khẩu tài khoản Saffi".to_owned());
+    let mut html = template
+        .as_ref()
+        .filter(|template| template.is_active)
+        .map(|template| template.body_html.clone())
+        .unwrap_or_else(|| {
+            "<p>Xin chào {name},</p><p>Hãy đặt lại mật khẩu tại <a href=\"{reset_url}\">liên kết này</a>. Liên kết có hiệu lực trong 60 phút.</p>"
+                .to_owned()
+        });
+
+    for (key, value) in [
+        ("name", escape_html(name)),
+        ("email", escape_html(email)),
+        ("reset_url", escape_html(reset_url)),
+        ("year", year),
+    ] {
+        subject = subject.replace(&format!("{{{key}}}"), &value);
+        subject = subject.replace(&format!("{{${key}}}"), &value);
+        html = html.replace(&format!("{{{key}}}"), &value);
+        html = html.replace(&format!("{{${key}}}"), &value);
+    }
+
+    Ok((subject, html))
+}
+
+fn escape_html(value: &str) -> String {
+    value
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+        .replace('\'', "&#39;")
+}
+
+pub async fn google_redirect(Query(query): Query<GoogleRedirectQuery>, session: Session) -> laravel::Result<Redirect> {
+    let ref_code = query
+        .ref_code
+        .filter(|code| !code.trim().is_empty() && code.len() <= 64);
+    session.put("auth.google.ref_code", ref_code);
+
+    social::provider(Provider::GOOGLE)
+        .with([("prompt", "select_account")])
+        .redirect()
+}
+
+pub async fn google_callback(auth: Auth<User>, session: Session) -> laravel::Result<Redirect> {
+    let profile = match social::user(Provider::GOOGLE).await {
+        Ok(profile) => profile,
+        Err(social::Error::Denied) => {
+            session.flash("google_login_error", "Bạn đã huỷ đăng nhập bằng Google.");
+            return Ok(Redirect::to("/dang-nhap"));
+        }
+        Err(error) => return Err(error.into()),
+    };
+
+    let ref_code: Option<String> = session.pull("auth.google.ref_code");
+    let Some(user) = find_or_create_google_user(&profile, ref_code.as_deref()).await? else {
+        session.flash(
+            "google_login_error",
+            "Không thể xác minh email Google. Vui lòng thử tài khoản khác hoặc liên hệ hỗ trợ.",
+        );
+        return Ok(Redirect::to("/dang-nhap"));
+    };
+
+    auth.login(&user).remember(true).await?;
+
+    Ok(Redirect::intended(welcome::show, ()))
+}
+
+async fn find_or_create_google_user(profile: &social::User, ref_code: Option<&str>) -> laravel::Result<Option<User>> {
+    let linked_account = SocialAccount::first_where(
+        SocialAccount::social_provider.eq(profile.provider.as_str()) & SocialAccount::social_id.eq(&profile.id),
+    )
+    .await?;
+
+    if let Some(linked_account) = linked_account {
+        if let Some(user) = User::first_where(User::id.eq(linked_account.user_id)).await? {
+            ensure_wallet(&user).await?;
+            return Ok(Some(user));
+        }
+    }
+
+    let Some(email) = profile.verified_email() else {
+        return Ok(None);
+    };
+
+    let user = if let Some(mut user) = User::first_where(User::email.eq(email)).await? {
+        if user.email_verified_at.is_none() {
+            update!(user {
+                password: None,
+                email_verified_at: laravel::now()
+            })
+            .await?;
+        }
+        user
+    } else {
+        let referrer = if let Some(code) = ref_code {
+            User::first_where(User::referral_code.eq(code)).await?
+        } else {
+            None
+        };
+        let name = profile
+            .name
+            .as_deref()
+            .filter(|name| !name.trim().is_empty())
+            .unwrap_or(email)
+            .to_owned();
+        let referral_code = unique_referral_code().await?;
+        let referred_by = referrer.as_ref().map(|user| user.referral_code.clone());
+        let referred_at = referred_by.as_ref().map(|_| laravel::now());
+
+        create!(User {
+            name,
+            email: email.to_owned(),
+            email_verified_at: laravel::now(),
+            password: None,
+            referral_code,
+            referred_by,
+            referred_at,
+        })
+        .await?
+    };
+
+    ensure_wallet(&user).await?;
+
+    if SocialAccount::first_where(
+        SocialAccount::social_provider.eq(profile.provider.as_str()) & SocialAccount::social_id.eq(&profile.id),
+    )
+    .await?
+    .is_none()
+    {
+        create!(SocialAccount {
+            user_id: user.id,
+            social_id: profile.id.clone(),
+            social_provider: profile.provider.to_string(),
+            social_name: "Google",
+        })
+        .await?;
+    }
+
+    Ok(Some(user))
+}
+
+async fn ensure_wallet(user: &User) -> laravel::Result<()> {
+    if Wallet::first_where(Wallet::user_id.eq(user.id)).await?.is_none() {
+        create!(Wallet { user_id: user.id }).await?;
+    }
+    Ok(())
+}
+
+async fn unique_referral_code() -> laravel::Result<String> {
+    loop {
+        let code = laravel::str::random(6).to_ascii_uppercase();
+        if User::first_where(User::referral_code.eq(&code)).await?.is_none() {
+            return Ok(code);
+        }
+    }
+}
+
+pub async fn login(auth: Auth<User>, login: ValidRequest<Login>) -> laravel::Result<Redirect> {
+    let limit = Limit::per_minute(5);
+    let key = format!("login:{}|{}", login.email.to_lowercase(), login.request().ip());
+
+    rate_limit::check(&key, limit).await??;
+
+    if let Err(error) = auth.attempt(&login.email, &login.password).await {
+        rate_limit::hit(&key, limit).await?;
+        return Err(error);
+    }
+
+    rate_limit::clear(&key).await?;
+
+    Ok(Redirect::intended(welcome::show, ()))
+}
+
+pub async fn logout(auth: Auth<User>, inertia: Inertia) -> laravel::Result<Redirect> {
+    auth.logout().await?;
+    inertia.clear_history();
+
+    Ok(Redirect::to("/"))
+}
