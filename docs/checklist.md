@@ -31,8 +31,9 @@ Chạy cấu hình mặc định bằng `cargo run -- db:seed`.
 ## API và dữ liệu
 
 - [x] `GET /api/site-settings` và dữ liệu mặc định từ PHP.
-- [ ] Auth `/api/auth/{google,login,user,logout}`, user `/api/user/{update,password,list}`.
-- [ ] Middleware Bearer token, quyền admin/chủ tài nguyên, rate limit, giới hạn phân trang và xác minh chữ ký.
+- [x] Auth API email/mật khẩu `/api/auth/{login,user,logout}` và `/api/user/password`; Bearer token tương thích Sanctum `personal_access_tokens`.
+- [ ] Auth API Google `/api/auth/google`, user `/api/user/{update,list}` và kiểm thử hợp đồng.
+- [ ] Quyền admin/chủ tài nguyên, giới hạn phân trang và xác minh chữ ký; API login đã có rate limit.
 - [ ] `/api/link/{convert,product/list}`, leaderboard `/api/stat/leaderboard`.
 - [ ] `/api/order`, import, đồng bộ Lazada và đồng bộ TikTok thủ công.
 - [ ] `/api/wallet`, transactions, withdrawals, duyệt rút và `/api/bank-account/{user_id}`.

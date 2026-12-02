@@ -1,6 +1,6 @@
 use laravel::auth::social::{self, Provider};
-use laravel::auth::{Auth, Passwords};
-use laravel::hash::Password;
+use laravel::auth::{Auth, Authenticated, Passwords};
+use laravel::hash::{self, Password};
 use laravel::inertia::{self, Inertia, Page, props};
 use laravel::mail::{self, Message};
 use laravel::model::{create, update};
@@ -9,7 +9,7 @@ use laravel::rate_limit::{self, Limit};
 use laravel::validation::ValidRequest;
 
 use crate::http::handlers::{site_settings, welcome};
-use crate::models::{SocialAccount, User, Wallet};
+use crate::models::{PersonalAccessToken, SocialAccount, User, Wallet};
 
 #[laravel::query]
 pub struct GoogleRedirectQuery {
@@ -37,6 +37,24 @@ pub struct ResetPassword {
     token: String,
     #[validate(required, email)]
     email: String,
+    #[validate(required, password(min = 6), confirmed)]
+    password: Password,
+}
+
+#[laravel::input]
+#[validate(anyone)]
+pub struct ApiLogin {
+    #[transform(lowercase)]
+    #[validate(required, email)]
+    email: String,
+    #[validate(required)]
+    password: Password,
+}
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct ApiPasswordUpdate {
+    current_password: Option<Password>,
     #[validate(required, password(min = 6), confirmed)]
     password: Password,
 }
@@ -321,4 +339,107 @@ pub async fn logout(auth: Auth<User>, inertia: Inertia) -> laravel::Result<Redir
     inertia.clear_history();
 
     Ok(Redirect::to("/"))
+}
+
+pub async fn api_login(form: ValidRequest<ApiLogin>) -> laravel::Result<Json<serde_json::Value>> {
+    let key = format!("api-login:{}", form.request().ip());
+    let limit = Limit::per_minute(5);
+    rate_limit::check(&key, limit).await??;
+
+    let Some(user) = User::first_where(User::email.eq(&form.email)).await? else {
+        rate_limit::hit(&key, limit).await?;
+        return Err(laravel::abort(422));
+    };
+    let Some(password_hash) = user.password.as_ref() else {
+        rate_limit::hit(&key, limit).await?;
+        return Err(laravel::abort(422));
+    };
+    if !hash::check(&form.password, password_hash).await {
+        rate_limit::hit(&key, limit).await?;
+        return Err(laravel::abort(422));
+    }
+
+    rate_limit::clear(&key).await?;
+    let secret = laravel::str::random(40);
+    let token_hash = crate::http::guards::sanctum_token_hash(&secret);
+    let access_token = create!(PersonalAccessToken {
+        tokenable_type: "App\\Models\\User",
+        tokenable_id: user.id,
+        name: "saffi_auth_token",
+        token: token_hash,
+        abilities: Some("[\"*\"]".to_owned()),
+        last_used_at: None,
+        expires_at: None,
+    })
+    .await?;
+
+    Ok(Json(serde_json::json!({
+        "success": true,
+        "data": {
+            "token": format!("{}|{}", access_token.id, secret),
+            "user": user,
+        },
+        "message": "The request has succeeded."
+    })))
+}
+
+pub async fn api_user(Authenticated(user): Authenticated<User>) -> Json<serde_json::Value> {
+    Json(serde_json::json!({
+        "success": true,
+        "data": user,
+        "message": "The request has succeeded."
+    }))
+}
+
+pub async fn api_logout(
+    Authenticated(user): Authenticated<User>,
+    request: Request,
+) -> laravel::Result<Json<serde_json::Value>> {
+    if let Some((id, secret)) = request.bearer_token().and_then(|token| token.split_once('|')) {
+        if let Ok(id) = id.parse::<i64>() {
+            let token_hash = crate::http::guards::sanctum_token_hash(secret);
+            if let Some(access_token) = PersonalAccessToken::first_where(
+                PersonalAccessToken::id.eq(id)
+                    & PersonalAccessToken::tokenable_id.eq(user.id)
+                    & PersonalAccessToken::tokenable_type.eq("App\\Models\\User")
+                    & PersonalAccessToken::token.eq(token_hash),
+            )
+            .await?
+            {
+                access_token.delete().await?;
+            }
+        }
+    }
+
+    Ok(Json(serde_json::json!({
+        "success": true,
+        "data": null,
+        "message": "The request has succeeded."
+    })))
+}
+
+pub async fn api_update_password(
+    Authenticated(mut user): Authenticated<User>,
+    form: ValidRequest<ApiPasswordUpdate>,
+) -> laravel::Result<Json<serde_json::Value>> {
+    if let Some(password_hash) = user.password.as_ref() {
+        let Some(current_password) = form.current_password.as_ref() else {
+            return Err(laravel::abort(422));
+        };
+        if !hash::check(current_password, password_hash).await {
+            return Err(laravel::abort(400));
+        }
+    }
+
+    let password_hash = hash::make(&form.password).await?;
+    update!(user {
+        password: Some(password_hash)
+    })
+    .await?;
+
+    Ok(Json(serde_json::json!({
+        "success": true,
+        "data": null,
+        "message": "Cập nhật mật khẩu thành công."
+    })))
 }

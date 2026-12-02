@@ -10,6 +10,7 @@ pub struct User {
     pub id: i64,
     pub name: String,
     pub email: String,
+    #[serde(skip_serializing)]
     pub email_verified_at: Option<Timestamp>,
     #[serde(skip)]
     pub password: Option<PasswordHash>,
