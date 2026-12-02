@@ -17,6 +17,14 @@
 - [ ] Cài đặt admin gồm cấu hình chung, Shopee, TikTok, Lazada, ảnh branding và email template.
 - [ ] Trang 404, chuyển hướng `/r/:code`, PWA, metadata và trải nghiệm mobile.
 
+## Seeding
+
+- [x] Port seeder mặc định cho cấu hình nền (`platforms_status`, `commission_settings`, `checkin_gift`, `site_settings`); chỉ chèn khóa còn thiếu để không ghi đè cài đặt admin hiện có.
+- [x] Port seeder email template với 4 template PHP; chạy riêng bằng `cargo run -- db:seed email_templates` để khôi phục nội dung mặc định.
+- [ ] Port seeder dữ liệu referral thử nghiệm (`ReferralSeeder` / `ref:seed`) sau khi có đầy đủ luồng referral, ví và đơn hàng; không chạy tự động trong seeder mặc định.
+
+Chạy cấu hình mặc định bằng `cargo run -- db:seed`.
+
 ## API và dữ liệu
 
 - [x] `GET /api/site-settings` và dữ liệu mặc định từ PHP.
@@ -264,5 +272,6 @@
 ## Kết quả kiểm chứng
 
 - Build Vite và kiểm tra TypeScript thành công.
-- `cargo check --offline` và `cargo fmt --check` thành công.
-- Hai test HTTP trong `tests/site_settings.rs` thành công trên các database cô lập có tiền tố `saffi_port_test`. Tài khoản test cần quyền tạo database.
+- `cargo check`, `rustfmt --check` cho toàn bộ migration và `git diff --check` thành công sau khi thêm kiểm tra bảng tồn tại.
+- Mọi migration tạo bảng hiện bỏ qua bảng đã có, giữ nguyên dữ liệu và tạo bảng còn thiếu.
+- Chưa xác minh integration test trên DB mới: DB test trả về `1044 Access denied` khi tài khoản `saffi` kết nối các DB cô lập `saffi_1`/`saffi_2`; cần cấp quyền tạo/truy cập DB test. Vì vậy mục kiểm chứng nâng cấp từ DB PHP vẫn chưa hoàn tất.
