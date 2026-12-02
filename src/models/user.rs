@@ -10,6 +10,7 @@ pub struct User {
     pub id: i64,
     pub name: String,
     pub email: String,
+    pub email_order_notifications: bool,
     #[serde(skip_serializing)]
     pub email_verified_at: Option<Timestamp>,
     #[serde(skip)]
@@ -41,6 +42,7 @@ impl UserFactory {
         create!(User {
             name: fake.name(),
             email: fake.unique().email(),
+            email_order_notifications: true,
             email_verified_at: laravel::now(),
             password: "password",
             referral_code: laravel::str::random(6).to_ascii_uppercase(),

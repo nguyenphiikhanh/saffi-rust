@@ -52,11 +52,28 @@ pub struct ApiLogin {
 }
 
 #[laravel::input]
+#[validate(anyone)]
+pub struct ApiGoogleLogin {
+    code: Option<String>,
+    id_token: Option<String>,
+    #[serde(rename = "ref")]
+    ref_alias: Option<String>,
+    ref_code: Option<String>,
+}
+
+#[laravel::input]
 #[validate(authenticated)]
 pub struct ApiPasswordUpdate {
     current_password: Option<Password>,
     #[validate(required, password(min = 6), confirmed)]
     password: Password,
+}
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct ApiUserUpdate {
+    name: Option<String>,
+    email_order_notifications: Option<bool>,
 }
 
 #[laravel::input]
@@ -215,7 +232,14 @@ pub async fn google_callback(auth: Auth<User>, session: Session) -> laravel::Res
     };
 
     let ref_code: Option<String> = session.pull("auth.google.ref_code");
-    let Some(user) = find_or_create_google_user(&profile, ref_code.as_deref()).await? else {
+    let Some(user) = find_or_create_google_user(
+        &profile.id,
+        profile.verified_email(),
+        profile.name.as_deref(),
+        ref_code.as_deref(),
+    )
+    .await?
+    else {
         session.flash(
             "google_login_error",
             "Không thể xác minh email Google. Vui lòng thử tài khoản khác hoặc liên hệ hỗ trợ.",
@@ -228,9 +252,14 @@ pub async fn google_callback(auth: Auth<User>, session: Session) -> laravel::Res
     Ok(Redirect::intended(welcome::show, ()))
 }
 
-async fn find_or_create_google_user(profile: &social::User, ref_code: Option<&str>) -> laravel::Result<Option<User>> {
+async fn find_or_create_google_user(
+    social_id: &str,
+    verified_email: Option<&str>,
+    profile_name: Option<&str>,
+    ref_code: Option<&str>,
+) -> laravel::Result<Option<User>> {
     let linked_account = SocialAccount::first_where(
-        SocialAccount::social_provider.eq(profile.provider.as_str()) & SocialAccount::social_id.eq(&profile.id),
+        SocialAccount::social_provider.eq("google") & SocialAccount::social_id.eq(social_id),
     )
     .await?;
 
@@ -241,7 +270,7 @@ async fn find_or_create_google_user(profile: &social::User, ref_code: Option<&st
         }
     }
 
-    let Some(email) = profile.verified_email() else {
+    let Some(email) = verified_email else {
         return Ok(None);
     };
 
@@ -260,9 +289,7 @@ async fn find_or_create_google_user(profile: &social::User, ref_code: Option<&st
         } else {
             None
         };
-        let name = profile
-            .name
-            .as_deref()
+        let name = profile_name
             .filter(|name| !name.trim().is_empty())
             .unwrap_or(email)
             .to_owned();
@@ -273,6 +300,7 @@ async fn find_or_create_google_user(profile: &social::User, ref_code: Option<&st
         create!(User {
             name,
             email: email.to_owned(),
+            email_order_notifications: true,
             email_verified_at: laravel::now(),
             password: None,
             referral_code,
@@ -284,16 +312,14 @@ async fn find_or_create_google_user(profile: &social::User, ref_code: Option<&st
 
     ensure_wallet(&user).await?;
 
-    if SocialAccount::first_where(
-        SocialAccount::social_provider.eq(profile.provider.as_str()) & SocialAccount::social_id.eq(&profile.id),
-    )
-    .await?
-    .is_none()
+    if SocialAccount::first_where(SocialAccount::social_provider.eq("google") & SocialAccount::social_id.eq(social_id))
+        .await?
+        .is_none()
     {
         create!(SocialAccount {
             user_id: user.id,
-            social_id: profile.id.clone(),
-            social_provider: profile.provider.to_string(),
+            social_id: social_id.to_owned(),
+            social_provider: "google",
             social_name: "Google",
         })
         .await?;
@@ -360,6 +386,63 @@ pub async fn api_login(form: ValidRequest<ApiLogin>) -> laravel::Result<Json<ser
     }
 
     rate_limit::clear(&key).await?;
+    let token = issue_api_token(&user).await?;
+
+    Ok(Json(serde_json::json!({
+        "success": true,
+        "data": {
+            "token": token,
+            "user": user,
+        },
+        "message": "The request has succeeded."
+    })))
+}
+
+pub async fn api_google_login(form: ValidRequest<ApiGoogleLogin>) -> laravel::Result<Json<serde_json::Value>> {
+    let key = format!("api-google-login:{}", form.request().ip());
+    let limit = Limit::per_minute(5);
+    rate_limit::check(&key, limit).await??;
+
+    let id_token = match (
+        form.id_token.as_deref().filter(|token| !token.trim().is_empty()),
+        form.code.as_deref().filter(|code| !code.trim().is_empty()),
+    ) {
+        (Some(token), None) => Some(token.to_owned()),
+        (None, Some(code)) => crate::http::google_identity::exchange_code(code).await?,
+        _ => None,
+    };
+    let Some(id_token) = id_token else {
+        rate_limit::hit(&key, limit).await?;
+        return Err(laravel::abort(422));
+    };
+    let Some(identity) = crate::http::google_identity::verify_id_token(&id_token).await? else {
+        rate_limit::hit(&key, limit).await?;
+        return Err(laravel::abort(401));
+    };
+
+    let ref_code = form.ref_alias.as_deref().or(form.ref_code.as_deref());
+    let Some(user) = find_or_create_google_user(
+        &identity.subject,
+        Some(&identity.email),
+        identity.name.as_deref(),
+        ref_code,
+    )
+    .await?
+    else {
+        rate_limit::hit(&key, limit).await?;
+        return Err(laravel::abort(401));
+    };
+
+    rate_limit::clear(&key).await?;
+    let token = issue_api_token(&user).await?;
+    Ok(Json(serde_json::json!({
+        "success": true,
+        "data": { "token": token, "user": user },
+        "message": "The request has succeeded."
+    })))
+}
+
+async fn issue_api_token(user: &User) -> laravel::Result<String> {
     let secret = laravel::str::random(40);
     let token_hash = crate::http::guards::sanctum_token_hash(&secret);
     let access_token = create!(PersonalAccessToken {
@@ -372,15 +455,7 @@ pub async fn api_login(form: ValidRequest<ApiLogin>) -> laravel::Result<Json<ser
         expires_at: None,
     })
     .await?;
-
-    Ok(Json(serde_json::json!({
-        "success": true,
-        "data": {
-            "token": format!("{}|{}", access_token.id, secret),
-            "user": user,
-        },
-        "message": "The request has succeeded."
-    })))
+    Ok(format!("{}|{}", access_token.id, secret))
 }
 
 pub async fn api_user(Authenticated(user): Authenticated<User>) -> Json<serde_json::Value> {
@@ -389,6 +464,34 @@ pub async fn api_user(Authenticated(user): Authenticated<User>) -> Json<serde_js
         "data": user,
         "message": "The request has succeeded."
     }))
+}
+
+pub async fn api_update_user(
+    Authenticated(mut user): Authenticated<User>,
+    form: ValidRequest<ApiUserUpdate>,
+) -> laravel::Result<Json<serde_json::Value>> {
+    if form.name.is_none() && form.email_order_notifications.is_none() {
+        return Err(laravel::abort(422));
+    }
+    if let Some(name) = form.name.as_deref() {
+        if name.is_empty() || name.chars().count() > 35 {
+            return Err(laravel::abort(422));
+        }
+    }
+
+    let name = form.name.clone().unwrap_or_else(|| user.name.clone());
+    let email_order_notifications = form.email_order_notifications.unwrap_or(user.email_order_notifications);
+    update!(user {
+        name,
+        email_order_notifications
+    })
+    .await?;
+
+    Ok(Json(serde_json::json!({
+        "success": true,
+        "data": user,
+        "message": "The request has succeeded."
+    })))
 }
 
 pub async fn api_logout(

@@ -8,10 +8,12 @@ pub fn routes(route: &mut Router) {
     route.get("/version", async || Json(json!({ "laravel": laravel::VERSION })));
     route.get("/site-settings", crate::http::handlers::site_settings::show);
     route.post("/auth/login", auth::api_login);
+    route.post("/auth/google", auth::api_google_login);
 
     route.middleware(Authenticate::via::<SanctumTokens>()).group(|route| {
         route.get("/auth/user", auth::api_user);
         route.post("/auth/logout", auth::api_logout);
+        route.put("/user/update", auth::api_update_user);
         route.post("/user/password", auth::api_update_password);
     });
 }

@@ -32,7 +32,10 @@ Chạy cấu hình mặc định bằng `cargo run -- db:seed`.
 
 - [x] `GET /api/site-settings` và dữ liệu mặc định từ PHP.
 - [x] Auth API email/mật khẩu `/api/auth/{login,user,logout}` và `/api/user/password`; Bearer token tương thích Sanctum `personal_access_tokens`.
-- [ ] Auth API Google `/api/auth/google`, user `/api/user/{update,list}` và kiểm thử hợp đồng.
+- [x] Auth API Google `/api/auth/google`: xác minh chữ ký/JWKS, `aud`, `iss`, `exp`, email đã xác minh; hỗ trợ `id_token` và OAuth `code`, cấp Sanctum token.
+- [x] User API `PUT /api/user/update`: chỉ cập nhật `name` (tối đa 35 ký tự) và `email_order_notifications` như PHP.
+- [ ] Admin `GET /api/user/list`: lọc, sort số dư ví và phân trang theo hợp đồng PHP.
+- [ ] Kiểm thử hợp đồng HTTP cho auth API (bao gồm Google trên staging với credentials thật).
 - [ ] Quyền admin/chủ tài nguyên, giới hạn phân trang và xác minh chữ ký; API login đã có rate limit.
 - [ ] `/api/link/{convert,product/list}`, leaderboard `/api/stat/leaderboard`.
 - [ ] `/api/order`, import, đồng bộ Lazada và đồng bộ TikTok thủ công.
@@ -207,13 +210,13 @@ Chạy cấu hình mặc định bằng `cargo run -- db:seed`.
 
 ## Danh sách endpoint PHP
 
-- [ ] `POST /api/auth/google`
-- [ ] `POST /api/auth/login`
+- [x] `POST /api/auth/google`
+- [x] `POST /api/auth/login`
 - [x] `GET /api/site-settings`
-- [ ] `GET /api/auth/user`
-- [ ] `POST /api/auth/logout`
-- [ ] `PUT /api/user/update`
-- [ ] `POST /api/user/password`
+- [x] `GET /api/auth/user`
+- [x] `POST /api/auth/logout`
+- [x] `PUT /api/user/update`
+- [x] `POST /api/user/password`
 - [ ] `GET /api/user/list`
 - [ ] `POST /api/link/convert`
 - [ ] `GET /api/link/product/list`
@@ -278,5 +281,6 @@ Chạy cấu hình mặc định bằng `cargo run -- db:seed`.
 
 - Build Vite và kiểm tra TypeScript thành công.
 - `cargo check`, `rustfmt --check` cho toàn bộ migration và `git diff --check` thành công sau khi thêm kiểm tra bảng tồn tại.
+- API Google và user update: `cargo check --offline`, unit test `http::google_identity::tests` (1 test) và `git diff --check` thành công; chưa thử Google thật trên staging.
 - Mọi migration tạo bảng hiện bỏ qua bảng đã có, giữ nguyên dữ liệu và tạo bảng còn thiếu.
 - Chưa xác minh integration test trên DB mới: DB test trả về `1044 Access denied` khi tài khoản `saffi` kết nối các DB cô lập `saffi_1`/`saffi_2`; cần cấp quyền tạo/truy cập DB test. Vì vậy mục kiểm chứng nâng cấp từ DB PHP vẫn chưa hoàn tất.
