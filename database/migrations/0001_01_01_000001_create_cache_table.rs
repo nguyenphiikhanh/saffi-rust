@@ -1,1 +1,25 @@
-laravel::cache::tables!();
+use laravel::db::AnyTransaction;
+
+pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+    if !tx.schema().has_table("cache").await? {
+        tx.schema()
+            .create("cache", |table| {
+                table.string("key").primary();
+                table.medium_text("value");
+                table.timestamp("expiration").index();
+            })
+            .await?;
+    }
+
+    if !tx.schema().has_table("cache_locks").await? {
+        tx.schema()
+            .create("cache_locks", |table| {
+                table.string("key").primary();
+                table.string("owner");
+                table.timestamp("expiration").index();
+            })
+            .await?;
+    }
+
+    Ok(())
+}
