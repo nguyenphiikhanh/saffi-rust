@@ -2,7 +2,10 @@ use laravel::auth::Authenticate;
 use laravel::prelude::*;
 use serde_json::json;
 
-use crate::http::{guards::SanctumTokens, handlers::auth};
+use crate::http::{
+    guards::SanctumTokens,
+    handlers::{auth, bank_account},
+};
 
 pub fn routes(route: &mut Router) {
     route.get("/version", async || Json(json!({ "laravel": laravel::VERSION })));
@@ -16,6 +19,8 @@ pub fn routes(route: &mut Router) {
         route.put("/user/update", auth::api_update_user);
         route.post("/user/password", auth::api_update_password);
         route.get("/user/list", auth::api_user_list);
+        route.get("/bank-account/{user_id}", bank_account::show);
+        route.put("/bank-account/{user_id}", bank_account::update);
         route.post("/link/convert", crate::http::handlers::link::convert);
         route.get(
             "/admin/system-config/shopee_cookie",

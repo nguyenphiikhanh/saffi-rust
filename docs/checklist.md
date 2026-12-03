@@ -10,8 +10,7 @@
 - [ ] Port đủ schema nghiệp vụ và kiểm chứng đường nâng cấp từ dữ liệu PHP.
 - [x] Đăng nhập email/mật khẩu `/dang-nhap` bằng session, giới hạn thử sai và đăng xuất.
 - [x] Đăng nhập Google qua OAuth web, lưu liên kết vào `social_accounts`, kiểm tra email đã xác minh và tạo ví cho user mới.
-- [x] Quên/đặt lại mật khẩu bằng email, link `APP_URL/reset-password?token=...`, thông báo chung và giới hạn gửi.
-- [ ] Đăng ký (chưa thấy route tương ứng trong PHP), điều hướng sau đăng nhập theo vai trò và kiểm thử auth.
+- [ ] Điều hướng sau đăng nhập theo vai trò và kiểm thử auth.
 - [ ] Trang chủ `/` gồm converter affiliate, ưu đãi Shopee và leaderboard.
 - [x] Trang hướng dẫn `/huong-dan` và trang hỗ trợ `/ho-tro` trên React, Ant Design và Tailwind.
 - [ ] Trang quà tặng `/qua-tang`, lịch sử và đổi S-Point, bảng xếp hạng, ưu đãi early bird.
@@ -42,7 +41,7 @@ Chạy cấu hình mặc định bằng `cargo run -- db:seed`.
 - [x] Nhánh ShopeeFood (`type=4`): logic batch và admin lưu cookie vào cache Rust-readable đã có. Cookie PHP cũ dùng cache serialized không tự đọc được; cần lưu lại cookie qua endpoint Rust.
 - [ ] Nhánh Lazada của `POST /api/link/convert`, `GET /api/link/product/list` và leaderboard `/api/stat/leaderboard`.
 - [ ] `/api/order`, import, đồng bộ Lazada và đồng bộ TikTok thủ công.
-- [ ] `/api/wallet`, transactions, withdrawals, duyệt rút và `/api/bank-account/{user_id}`.
+- [ ] `/api/wallet`, transactions, withdrawals, duyệt rút.
 - [ ] `/api/spoint/{status,checkin,leaderboard,history,exchange,exchanges}`.
 - [ ] `/api/referral/{summary,list}` và quy tắc thưởng, chống ghi thưởng hai lần.
 - [ ] `/api/admin/system-config` gồm commission, checkin-gift, priority/blocked users, early bird, site settings và upload; riêng cấu hình Shopee cookie đã port.
@@ -242,8 +241,8 @@ Chạy cấu hình mặc định bằng `cargo run -- db:seed`.
 - [ ] `GET /api/spoint/exchanges`
 - [ ] `GET /api/referral/summary`
 - [ ] `GET /api/referral/list`
-- [ ] `GET /api/bank-account/{user_id}`
-- [ ] `PUT /api/bank-account/{user_id}`
+- [x] `GET /api/bank-account/{user_id}`
+- [x] `PUT /api/bank-account/{user_id}`
 - [ ] `GET /api/admin/link-history`
 - [ ] `GET /api/admin/system-config`
 - [ ] `POST /api/admin/system-config`
