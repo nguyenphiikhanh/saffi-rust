@@ -8,7 +8,7 @@ use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
 use laravel::validation::ValidRequest;
 
-use crate::http::handlers::{site_settings, welcome};
+use crate::http::handlers::{home, site_settings};
 use crate::models::{PersonalAccessToken, SocialAccount, User, Wallet};
 
 #[laravel::query]
@@ -255,7 +255,7 @@ pub async fn google_callback(auth: Auth<User>, session: Session) -> laravel::Res
 
     auth.login(&user).remember(true).await?;
 
-    Ok(Redirect::intended(welcome::show, ()))
+    Ok(Redirect::intended(home::show, ()))
 }
 
 async fn find_or_create_google_user(
@@ -363,7 +363,7 @@ pub async fn login(auth: Auth<User>, login: ValidRequest<Login>) -> laravel::Res
 
     rate_limit::clear(&key).await?;
 
-    Ok(Redirect::intended(welcome::show, ()))
+    Ok(Redirect::intended(home::show, ()))
 }
 
 pub async fn logout(auth: Auth<User>, inertia: Inertia) -> laravel::Result<Redirect> {

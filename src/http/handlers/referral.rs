@@ -7,7 +7,7 @@ use laravel::prelude::*;
 use laravel::time::{Dates, Timestamp};
 use serde_json::{Value, json};
 
-use crate::config::services::ReferralSettings;
+use crate::config::services::AppTimezone;
 use crate::models::{User, Wallet};
 
 const VALID_DAYS: i32 = 365;
@@ -104,11 +104,17 @@ pub async fn redirect_link(auth: Auth<User>, request: Request) -> laravel::Resul
     if auth.user().await?.is_some() {
         return Ok(Redirect::to("/"));
     }
-    let code = request.route("code").unwrap_or_default().trim();
-    if code.is_empty() || !code.bytes().all(|byte| byte.is_ascii_alphanumeric()) {
-        return Ok(Redirect::to("/dang-nhap"));
+    Ok(login_with_code(request.route("code")))
+}
+
+pub(super) fn login_with_code(code: Option<&str>) -> Redirect {
+    match code
+        .map(str::trim)
+        .filter(|code| !code.is_empty() && code.bytes().all(|byte| byte.is_ascii_alphanumeric()))
+    {
+        Some(code) => Redirect::to("/dang-nhap").with_query([("ref", code)]),
+        None => Redirect::to("/dang-nhap"),
     }
-    Ok(Redirect::to("/dang-nhap").with_query([("ref", code)]))
 }
 
 async fn referral_page(user: &User, limit: u64) -> laravel::Result<Paginator<Value>> {
@@ -154,7 +160,7 @@ async fn referral_page(user: &User, limit: u64) -> laravel::Result<Paginator<Val
 
 fn local_now() -> laravel::Result<laravel::time::ZonedDateTime> {
     let config = laravel::config();
-    let settings = config.section::<ReferralSettings>();
+    let settings = config.section::<AppTimezone>();
     laravel::now()
         .in_tz(&settings.timezone)
         .map_err(|_| laravel::abort(500))

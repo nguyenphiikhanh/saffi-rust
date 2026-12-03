@@ -1,7 +1,7 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
-use crate::http::handlers::{auth, public_pages, referral, welcome};
+use crate::http::handlers::{auth, home, link, public_pages, referral};
 
 pub fn routes(route: &mut Router) {
     route.middleware(RedirectIfAuthenticated).group(|route| {
@@ -16,7 +16,11 @@ pub fn routes(route: &mut Router) {
     });
 
     route.post("/dang-xuat", auth::logout).middleware(Authenticate);
-    route.get("/", welcome::show);
+    route.get("/", home::show);
+    route.post("/chuyen-link", link::convert_web).middleware(Authenticate);
+    route
+        .get("/uu-dai-shopee", crate::http::handlers::shopee_offers::index)
+        .middleware(Authenticate);
     route.get("/huong-dan", public_pages::guide);
     route.get("/ho-tro", public_pages::support);
     route.get("/gioi-thieu", referral::show);

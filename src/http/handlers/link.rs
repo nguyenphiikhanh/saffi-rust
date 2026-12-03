@@ -23,6 +23,34 @@ pub async fn convert(
     Authenticated(user): Authenticated<User>,
     form: ValidRequest<LinkConvert>,
 ) -> laravel::Result<Json<Value>> {
+    convert_for_user(&user, &form).await
+}
+
+pub async fn convert_web(user: Authenticated<User>, form: ValidRequest<LinkConvert>) -> laravel::Result<Json<Value>> {
+    let platform = match form.link_type.unwrap_or(1) {
+        1 => "shopee",
+        2 => "tiktok",
+        3 => "lazada",
+        4 => "shopeefood",
+        _ => return Err(laravel::abort(422)),
+    };
+    if !enabled_platforms().await?[platform].as_bool().unwrap_or(false) {
+        return Err(laravel::abort_with(422, "Sàn hiện chưa mở chuyển đổi liên kết."));
+    }
+    convert_for_user(&user, &form).await
+}
+
+pub(super) async fn enabled_platforms() -> laravel::Result<Value> {
+    let stored: Option<String> = db::table("system_configs")
+        .filter(col("key").eq("platforms_status"))
+        .value("value")
+        .await?;
+    Ok(stored
+        .and_then(|value| serde_json::from_str(&value).ok())
+        .unwrap_or_else(|| json!({"shopee": true, "tiktok": true, "lazada": false, "shopeefood": true})))
+}
+
+async fn convert_for_user(user: &User, form: &LinkConvert) -> laravel::Result<Json<Value>> {
     let link_type = form.link_type.unwrap_or(1);
     if !(1..=4).contains(&link_type) {
         return Err(laravel::abort(422));
@@ -33,9 +61,8 @@ pub async fn convert(
     if link_type == 4 {
         return convert_shopeefood(user.id, &form.original_link).await;
     }
-    if link_type != 2 {
-        // Lazada is outside this endpoint's current implementation scope.
-        return Err(laravel::abort(501));
+    if link_type == 3 {
+        return super::lazada::convert(user.id, &form.original_link).await;
     }
 
     let app_config = laravel::config();
@@ -411,7 +438,7 @@ fn commission_amount(value: &Value) -> Option<i64> {
         .map(|value| value.round() as i64)
 }
 
-async fn commission_range(platform: &str) -> laravel::Result<(f64, f64)> {
+pub(super) async fn commission_range(platform: &str) -> laravel::Result<(f64, f64)> {
     let stored: Option<String> = db::table("system_configs")
         .filter(col("key").eq("commission_settings"))
         .value("value")
@@ -434,7 +461,7 @@ async fn commission_range(platform: &str) -> laravel::Result<(f64, f64)> {
     Ok((min_rate, max_rate))
 }
 
-async fn unique_sub_id() -> laravel::Result<String> {
+pub(super) async fn unique_sub_id() -> laravel::Result<String> {
     loop {
         let candidate = laravel::str::random(8);
         if LinkGeneration::first_where(LinkGeneration::sub_id.eq(Some(candidate.clone())))

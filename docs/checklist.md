@@ -11,7 +11,10 @@
 - [x] Đăng nhập email/mật khẩu `/dang-nhap` bằng session, giới hạn thử sai và đăng xuất.
 - [x] Đăng nhập Google qua OAuth web, lưu liên kết vào `social_accounts`, kiểm tra email đã xác minh và tạo ví cho user mới.
 - [ ] Điều hướng sau đăng nhập theo vai trò và kiểm thử auth.
-- [ ] Trang chủ `/` gồm converter affiliate, ưu đãi Shopee và leaderboard.
+- [x] Bảng xếp hạng trên trang chủ React `/`, gồm tab toàn thời gian và tháng hiện tại. Đã kiểm thử route và build frontend.
+- [x] Giao diện chuyển link trên trang chủ cho Shopee, TikTok Shop và ShopeeFood, gồm nhận diện sàn, modal kết quả và sao chép. Đã kiểm thử luồng session với đối tác giả lập.
+- [x] Hiển thị và chuyển link Lazada trong form khi cấu hình `platforms_status.lazada` được bật.
+- [x] Ưu đãi Shopee trên trang chủ, gồm tìm kiếm, tải thêm và đưa link sản phẩm vào form chuyển đổi.
 - [x] Trang hướng dẫn `/huong-dan` và trang hỗ trợ `/ho-tro` trên React, Ant Design và Tailwind.
 - [ ] Trang quà tặng `/qua-tang`, lịch sử và đổi S-Point, bảng xếp hạng, ưu đãi early bird.
 - [x] Trang `/gioi-thieu` dùng React, Ant Design và Tailwind, hiển thị liên kết, quy tắc và danh sách phân trang.
@@ -41,7 +44,10 @@ Chạy cấu hình mặc định bằng `cargo run -- db:seed`.
 - [x] Nhánh TikTok (`type=2`) của `POST /api/link/convert`: gọi Riohub, ghi `link_generations`, trả `productInfo` và khoảng hoa hồng.
 - [x] Nhánh Shopee (`type=1`) của `POST /api/link/convert`: lấy product info, ưu tiên short link, fallback affiliate `an_redir`, áp blacklist và lưu lịch sử.
 - [x] Nhánh ShopeeFood (`type=4`): logic batch và admin lưu cookie vào cache Rust-readable đã có. Cookie PHP cũ dùng cache serialized không tự đọc được; cần lưu lại cookie qua endpoint Rust.
-- [ ] Nhánh Lazada của `POST /api/link/convert`, `GET /api/link/product/list` và leaderboard `/api/stat/leaderboard`.
+- [x] Nhánh Lazada của `POST /api/link/convert`: ký request, chuyển link, cache sản phẩm và lưu lịch sử. Đã kiểm thử với đối tác giả lập.
+- [ ] Kiểm chứng tích hợp Lazada trên staging với credentials thật.
+- [x] `GET /api/link/product/list`.
+- [x] API leaderboard `/api/stat/leaderboard` theo tháng và toàn thời gian. Đã kiểm thử trên MariaDB.
 - [ ] `/api/order`, import, đồng bộ Lazada và đồng bộ TikTok thủ công.
 - [x] Đọc số dư ví, lịch sử giao dịch và danh sách rút tiền. Đã kiểm thử trên MariaDB.
 - [x] Tạo yêu cầu rút tiền, mã VietQR và duyệt hoặc từ chối yêu cầu. Đã kiểm thử trên MariaDB.
@@ -225,14 +231,14 @@ Chạy cấu hình mặc định bằng `cargo run -- db:seed`.
 - [x] `PUT /api/user/update`
 - [x] `POST /api/user/password`
 - [x] `GET /api/user/list`
-- [ ] `POST /api/link/convert`
+- [x] `POST /api/link/convert`
   - TikTok (`type=2`), Shopee (`type=1`) và ShopeeFood (`type=4`) đã port; endpoint vẫn còn các nhánh chưa hoàn thiện.
-- [ ] `GET /api/link/product/list`
+- [x] `GET /api/link/product/list`
 - [ ] `GET /api/order`
 - [ ] `POST /api/order/import`
 - [ ] `POST /api/order/lazada/sync`
 - [ ] `POST /api/order/manual-sync`
-- [ ] `GET /api/stat/leaderboard`
+- [x] `GET /api/stat/leaderboard`
 - [x] `GET /api/wallet`
 - [x] `GET /api/wallet/withdrawals`
 - [x] `GET /api/wallet/transactions`

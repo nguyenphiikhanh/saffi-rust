@@ -18,6 +18,8 @@ pub struct TikTokAffiliate {
 
 #[derive(Debug, Clone, Section)]
 pub struct ShopeeAffiliate {
+    #[env("SHOPEE_BASE_API_HANDLE")]
+    pub api_handle_url: Option<String>,
     #[env("SHOPEE_BASE_API")]
     pub base_api: Option<String>,
     #[env("SHOPEE_AFFILIATE_ID")]
@@ -41,7 +43,19 @@ pub struct WithdrawalMail {
 }
 
 #[derive(Clone, Section)]
-pub struct ReferralSettings {
+pub struct AppTimezone {
     #[env("APP_TIMEZONE", default = "Asia/Ho_Chi_Minh")]
     pub timezone: String,
+}
+
+#[derive(Clone, Section)]
+pub struct LazadaAffiliate {
+    #[env("LAZADA_API_URL")]
+    pub api_url: Option<String>,
+    #[env("LAZADA_APP_KEY")]
+    pub app_key: Option<String>,
+    #[env("LAZADA_APP_SECRET")]
+    pub app_secret: Option<String>,
+    #[env("LAZADA_USER_TOKEN")]
+    pub user_token: Option<String>,
 }
