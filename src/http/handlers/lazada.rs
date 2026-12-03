@@ -9,7 +9,7 @@ use laravel::prelude::*;
 use ring::hmac;
 use serde_json::{Value, json};
 
-use super::link::{commission_range, unique_sub_id};
+use super::{commission_config::range as commission_range, link::unique_sub_id};
 use crate::config::services::LazadaAffiliate;
 use crate::models::LinkGeneration;
 

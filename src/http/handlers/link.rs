@@ -7,6 +7,7 @@ use laravel::prelude::*;
 use laravel::validation::ValidRequest;
 use serde_json::{Value, json};
 
+use super::commission_config::range as commission_range;
 use crate::models::{LinkGeneration, User};
 
 #[laravel::input]
@@ -436,29 +437,6 @@ fn commission_amount(value: &Value) -> Option<i64> {
         .map(str::trim)
         .and_then(|value| value.trim_end_matches('%').parse::<f64>().ok())
         .map(|value| value.round() as i64)
-}
-
-pub(super) async fn commission_range(platform: &str) -> laravel::Result<(f64, f64)> {
-    let stored: Option<String> = db::table("system_configs")
-        .filter(col("key").eq("commission_settings"))
-        .value("value")
-        .await?;
-    let settings = stored
-        .and_then(|value| serde_json::from_str::<Value>(&value).ok())
-        .unwrap_or(Value::Null);
-    let min_rate = settings
-        .pointer(&format!("/{platform}/rank_rates/silver"))
-        .and_then(Value::as_f64)
-        .unwrap_or(60.0);
-    let max_rate = settings
-        .pointer(&format!("/{platform}/rank_rates/obsidian"))
-        .and_then(Value::as_f64)
-        .unwrap_or(80.0)
-        + settings
-            .pointer(&format!("/{platform}/sale_day_bonus"))
-            .and_then(Value::as_f64)
-            .unwrap_or(10.0);
-    Ok((min_rate, max_rate))
 }
 
 pub(super) async fn unique_sub_id() -> laravel::Result<String> {

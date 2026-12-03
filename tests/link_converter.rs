@@ -15,6 +15,11 @@ fn app_with_tiktok() -> Application {
 #[laravel::test(app = app_with_tiktok)]
 async fn home_converter_uses_session_and_records_the_affiliate_link(app: Application) {
     let user = User::factory().create().await.unwrap();
+    use laravel::db::{self, values};
+    db::table("system_configs").upsert(
+        [values! { key: "commission_settings", value: r#"{"tiktok":{"rank_rates":{"silver":65,"obsidian":86},"sale_day_bonus":5}}"# }],
+        ["key"], ["value"],
+    ).await.unwrap();
     let http = client::fake().with(
         "affiliate.example.test/partner/tiktok/affiliate/product-links",
         json!({
@@ -36,7 +41,9 @@ async fn home_converter_uses_session_and_records_the_affiliate_link(app: Applica
         .await
         .assert_ok()
         .assert_json_path("data.affiliateLink", "https://www.tiktok.com/t/converted")
-        .assert_json_path("data.productInfo.productName", "Sản phẩm mẫu");
+        .assert_json_path("data.productInfo.productName", "Sản phẩm mẫu")
+        .assert_json_path("data.productInfo.commission_min_rate", 65.0)
+        .assert_json_path("data.productInfo.commission_max_rate", 91.0);
     http.assert_sent_count(1);
     assert_eq!(
         LinkGeneration::query()

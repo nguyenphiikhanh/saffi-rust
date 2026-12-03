@@ -55,8 +55,14 @@ Chạy cấu hình mặc định bằng `cargo run -- db:seed`.
 - [ ] `/api/spoint/{status,checkin,leaderboard,history,exchange,exchanges}`.
 - [x] `/api/referral/{summary,list}`: tổng quan, thời hạn 365 ngày và phân trang. Đã kiểm thử trên MariaDB.
 - [ ] Ghi thưởng referral theo luồng đơn hàng PHP và chống ghi thưởng hai lần.
-- [ ] `/api/admin/system-config` gồm commission, checkin-gift, priority/blocked users, early bird, site settings và upload; riêng cấu hình Shopee cookie đã port.
-- [ ] Admin link history, S-Point history, transaction history/overview, blacklist, analytics và link replace.
+- [x] API admin đọc và cập nhật trạng thái sàn `platforms_status`. Đã kiểm thử trên MariaDB.
+- [x] API admin đọc và cập nhật tỷ lệ hoàn tiền, phí và thuế theo sàn. Đã kiểm thử trên MariaDB.
+- [x] API admin cập nhật thông tin liên hệ và nội dung SEO của website.
+- [ ] `/api/admin/system-config` gồm checkin-gift, priority/blocked users, early bird và upload ảnh; riêng cấu hình Shopee cookie đã port.
+- [x] API lịch sử link cho admin, gồm bộ lọc và phân trang. Đã kiểm thử trên MariaDB.
+- [x] API admin blacklist hoa hồng: danh sách phân trang, thêm và xóa ghim. Đã kiểm thử trên MariaDB.
+- [x] API admin lịch sử giao dịch tổng, lịch sử theo thành viên và tổng quan ví.
+- [ ] Admin S-Point history, analytics và link replace.
 - [ ] Admin email templates gồm danh sách, seed, xem, cập nhật, preview, gửi thử và reset.
 - [ ] Webhook TikTok, callback Lazada, analytics stat và bot Zalo link replace.
 - [ ] Port schema PHP và đối soát số dư, giao dịch, điểm, đơn hàng, referral, trạng thái và định dạng thời gian với bản sao dữ liệu.
@@ -254,11 +260,11 @@ Chạy cấu hình mặc định bằng `cargo run -- db:seed`.
 - [x] `GET /api/referral/list`
 - [x] `GET /api/bank-account/{user_id}`
 - [x] `PUT /api/bank-account/{user_id}`
-- [ ] `GET /api/admin/link-history`
-- [ ] `GET /api/admin/system-config`
-- [ ] `POST /api/admin/system-config`
-- [ ] `GET /api/admin/system-config/commission`
-- [ ] `PUT /api/admin/system-config/commission`
+- [x] `GET /api/admin/link-history`
+- [x] `GET /api/admin/system-config`
+- [x] `POST /api/admin/system-config`
+- [x] `GET /api/admin/system-config/commission`
+- [x] `PUT /api/admin/system-config/commission`
 - [ ] `GET /api/admin/system-config/checkin-gift`
 - [ ] `PUT /api/admin/system-config/checkin-gift`
 - [ ] `GET /api/admin/system-config/checkin-gift/priority-users`
@@ -267,16 +273,16 @@ Chạy cấu hình mặc định bằng `cargo run -- db:seed`.
 - [ ] `PUT /api/admin/system-config/checkin-gift/blocked-users`
 - [ ] `POST /api/admin/system-config/checkin-gift/trigger-auto-early-bird`
 - [ ] `GET /api/admin/spoint-transactions`
-- [ ] `PUT /api/admin/system-config/site-settings`
+- [x] `PUT /api/admin/system-config/site-settings`
 - [ ] `POST /api/admin/system-config/site-settings/assets/{asset}`
 - [x] `GET /api/admin/system-config/shopee_cookie`
 - [x] `PUT /api/admin/system-config/shopee_cookie`
-- [ ] `GET /api/admin/history-transaction`
-- [ ] `GET /api/admin/history-transaction/{user_id}`
-- [ ] `GET /api/admin/history-transaction/{user_id}/overview`
-- [ ] `GET /api/admin/blacklist-commission`
-- [ ] `POST /api/admin/blacklist-commission`
-- [ ] `DELETE /api/admin/blacklist-commission/{id}`
+- [x] `GET /api/admin/history-transaction`
+- [x] `GET /api/admin/history-transaction/{user_id}`
+- [x] `GET /api/admin/history-transaction/{user_id}/overview`
+- [x] `GET /api/admin/blacklist-commission`
+- [x] `POST /api/admin/blacklist-commission`
+- [x] `DELETE /api/admin/blacklist-commission/{id}`
 - [ ] `GET /api/admin/analytics`
 - [ ] `POST /api/admin/link/replace`
 - [ ] `GET /api/admin/email-templates`

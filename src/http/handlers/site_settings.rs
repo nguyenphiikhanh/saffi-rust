@@ -1,5 +1,9 @@
-use laravel::db::{self, col};
+use laravel::db::{self, col, values};
 use laravel::prelude::*;
+use laravel::validation::ValidRequest;
+
+use crate::models::User;
+
 use serde_json::{Value, json};
 
 pub async fn show() -> laravel::Result<Json<Value>> {
@@ -35,4 +39,47 @@ pub async fn settings() -> laravel::Result<Value> {
     }
 
     Ok(settings)
+}
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct UpdateSiteSettings {
+    #[validate(required, url, max_length(2048))]
+    contact_zalo: String,
+    #[validate(required, email, max_length(255))]
+    contact_email: String,
+    #[validate(required, max_length(100))]
+    site_name: String,
+    #[validate(required, max_length(320))]
+    seo_description: String,
+}
+
+pub async fn update(
+    admin: Authenticated<User>,
+    form: ValidRequest<UpdateSiteSettings>,
+) -> laravel::Result<Json<Value>> {
+    super::system_config::ensure_admin(&admin)?;
+    let mut settings = settings().await?;
+    settings["contact_zalo"] = json!(form.contact_zalo.trim());
+    settings["contact_email"] = json!(form.contact_email.trim());
+    settings["site_name"] = json!(form.site_name.trim());
+    settings["seo_description"] = json!(form.seo_description.trim());
+
+    db::table("system_configs")
+        .upsert(
+            [values! {
+                key: "site_settings",
+                value: settings.to_string(),
+                description: "Cấu hình liên hệ và thông tin website",
+                created_at: laravel::now(),
+                updated_at: laravel::now(),
+            }],
+            ["key"],
+            ["value", "description", "updated_at"],
+        )
+        .await?;
+
+    Ok(Json(
+        json!({"success": true, "data": settings, "message": "The request has succeeded."}),
+    ))
 }

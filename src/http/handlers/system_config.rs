@@ -146,7 +146,7 @@ fn cookie_status(cookie: Option<&Value>) -> String {
     }
 }
 
-fn ensure_admin(user: &User) -> laravel::Result<()> {
+pub(super) fn ensure_admin(user: &User) -> laravel::Result<()> {
     if user.role == "admin" {
         Ok(())
     } else {
@@ -175,4 +175,62 @@ mod tests {
             "Cookie expired. Please update a new cookie."
         );
     }
+}
+
+#[derive(db::FromRow, serde::Serialize)]
+struct PlatformConfig {
+    id: i64,
+    key: String,
+    value: String,
+    description: Option<String>,
+    created_at: Option<Timestamp>,
+    updated_at: Option<Timestamp>,
+}
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct UpdatePlatforms {
+    platforms: String,
+}
+
+pub async fn show_platforms(Authenticated(admin): Authenticated<User>) -> laravel::Result<Json<Value>> {
+    ensure_admin(&admin)?;
+    let config: Option<PlatformConfig> = db::table("system_configs")
+        .filter(col("key").eq("platforms_status"))
+        .first()
+        .await?;
+    Ok(platform_response(json!(config)))
+}
+
+pub async fn update_platforms(
+    Authenticated(admin): Authenticated<User>,
+    form: ValidRequest<UpdatePlatforms>,
+) -> laravel::Result<Json<Value>> {
+    ensure_admin(&admin)?;
+    let parsed: Value =
+        serde_json::from_str(&form.platforms).map_err(|_| laravel::abort_with(422, "Invalid platforms JSON."))?;
+    if !parsed
+        .as_object()
+        .is_some_and(|platforms| platforms.values().all(Value::is_boolean))
+    {
+        return Err(laravel::abort_with(422, "Invalid platforms JSON."));
+    }
+    db::table("system_configs")
+        .upsert(
+            [values! {
+                key: "platforms_status",
+                value: form.platforms.as_str(),
+                description: "Trạng thái hoạt động của các sàn affiliate",
+                created_at: laravel::now(),
+                updated_at: laravel::now(),
+            }],
+            ["key"],
+            ["value"],
+        )
+        .await?;
+    Ok(platform_response(Value::Null))
+}
+
+fn platform_response(data: Value) -> Json<Value> {
+    Json(json!({"success": true, "data": data, "message": "The request has succeeded."}))
 }
