@@ -10,6 +10,11 @@ pub struct User {
     pub id: i64,
     pub name: String,
     pub email: String,
+    pub image: Option<String>,
+    #[default]
+    pub completed_orders_count: i32,
+    #[default]
+    pub orders_to_next_rank: i32,
     pub email_order_notifications: bool,
     #[serde(skip_serializing)]
     pub email_verified_at: Option<Timestamp>,

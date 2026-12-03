@@ -98,7 +98,7 @@ pub async fn update_shopee_cookie(
     })))
 }
 
-async fn read_cookie(cache: &Repository, blacklist: bool) -> Option<Value> {
+pub(super) async fn read_cookie(cache: &Repository, blacklist: bool) -> Option<Value> {
     let key = if blacklist {
         "saffi-rust:shopee-blacklist:cookie"
     } else {

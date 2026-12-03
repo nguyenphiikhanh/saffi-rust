@@ -7,30 +7,38 @@
 - [x] Kiểm kê biến môi trường từ mẫu PHP và các lời gọi `env()` trong ứng dụng.
 - [x] Thêm tên biến tích hợp vào `.env.example` với giá trị trống cho secret. Giữ `.env` đang sử dụng.
 - [x] Bật driver MySQL/MariaDB và chạy migration nền cùng bảng `system_configs` trên MariaDB test.
-- [ ] Port đủ schema nghiệp vụ và kiểm chứng đường nâng cấp từ dữ liệu PHP.
+- [x] Chạy migration Rust trên schema dựng từ các migration Laravel PHP. Kiểm chứng đăng nhập bằng tài khoản PHP và đọc số dư ví hiện có với dữ liệu kiểm thử.
 - [x] Đăng nhập email/mật khẩu `/dang-nhap` bằng session, giới hạn thử sai và đăng xuất.
 - [x] Đăng nhập Google qua OAuth web, lưu liên kết vào `social_accounts`, kiểm tra email đã xác minh và tạo ví cho user mới.
-- [ ] Điều hướng sau đăng nhập theo vai trò và kiểm thử auth.
+- [x] Điều hướng sau đăng nhập theo vai trò và kiểm thử auth.
 - [x] Bảng xếp hạng trên trang chủ React `/`, gồm tab toàn thời gian và tháng hiện tại. Đã kiểm thử route và build frontend.
 - [x] Giao diện chuyển link trên trang chủ cho Shopee, TikTok Shop và ShopeeFood, gồm nhận diện sàn, modal kết quả và sao chép. Đã kiểm thử luồng session với đối tác giả lập.
 - [x] Hiển thị và chuyển link Lazada trong form khi cấu hình `platforms_status.lazada` được bật.
 - [x] Ưu đãi Shopee trên trang chủ, gồm tìm kiếm, tải thêm và đưa link sản phẩm vào form chuyển đổi.
 - [x] Trang hướng dẫn `/huong-dan` và trang hỗ trợ `/ho-tro` trên React, Ant Design và Tailwind.
-- [ ] Trang quà tặng `/qua-tang`, lịch sử và đổi S-Point, bảng xếp hạng, ưu đãi early bird.
+- [x] Trang quà tặng `/qua-tang`, lịch sử và đổi S-Point, bảng xếp hạng, ưu đãi early bird.
 - [x] Trang `/gioi-thieu` dùng React, Ant Design và Tailwind, hiển thị liên kết, quy tắc và danh sách phân trang.
-- [ ] Trang `/hoan-tien`, `/don-hang`, `/ho-so` và `/tai-chinh`.
-- [ ] Khu quản trị gồm tổng quan, analytics, đơn hàng, rút tiền, user, blacklist, lịch sử giao dịch, lịch sử link, công cụ và quà điểm danh.
-- [ ] Cài đặt admin gồm cấu hình chung, Shopee, TikTok, Lazada, ảnh branding và email template.
+- [x] Trang `/hoan-tien`, `/don-hang`, `/ho-so` và `/tai-chinh`.
+- [x] Khu quản trị gồm tổng quan, analytics, đơn hàng, rút tiền, user, blacklist, lịch sử giao dịch, lịch sử link, công cụ và quà điểm danh.
+- [x] Cài đặt admin gồm cấu hình chung, Shopee, TikTok, Lazada, ảnh branding và email template.
 - [x] Chuyển hướng `/r/:code` và giữ mã giới thiệu khi khách sang trang đăng nhập.
-- [ ] Trang 404, PWA, metadata và trải nghiệm mobile.
+- [x] Trang 404, manifest PWA theo bản PHP, metadata và bố cục mobile.
+
+Đã kiểm tra bằng Chromium ở chiều rộng 390 px cho trang 404, luồng đăng nhập và đăng xuất, 5 trang thành viên và 15 trang quản trị. Đối soát đầy đủ với bản sao dữ liệu production và thử credential đối tác được theo dõi ở các mục kiểm thử bên dưới.
+
+Nếu nâng cấp trực tiếp từ MariaDB của Laravel PHP, cấu hình `DB_QUEUE_TABLE=rust_jobs` và `DB_QUEUE_FAILED_TABLE=rust_failed_jobs` trước khi chạy Rust. Migration tạo hai bảng này khi thấy schema queue PHP. Worker PHP tiếp tục xử lý các job PHP còn tồn trong bảng cũ.
 
 ## Seeding
 
 - [x] Port seeder mặc định cho cấu hình nền (`platforms_status`, `commission_settings`, `checkin_gift`, `site_settings`); chỉ chèn khóa còn thiếu để không ghi đè cài đặt admin hiện có.
 - [x] Port seeder email template với 4 template PHP; chạy riêng bằng `cargo run -- db:seed email_templates` để khôi phục nội dung mặc định.
-- [ ] Port seeder dữ liệu referral thử nghiệm (`ReferralSeeder` / `ref:seed`) sau khi có đầy đủ luồng referral, ví và đơn hàng; không chạy tự động trong seeder mặc định.
+- [x] Port seeder referral thử nghiệm và command `ref:seed`, gồm lượt giới thiệu còn hạn và hết hạn, đơn hoàn tất, hoa hồng ví và thưởng S-Point. Chạy riêng trên môi trường ngoài production.
 
 Chạy cấu hình mặc định bằng `cargo run -- db:seed`.
+
+- `cargo run -- db:seed referral` tạo 10 tài khoản thử nghiệm cho tài khoản đầu tiên.
+- `cargo run -- ref:seed MA_GIOI_THIEU --count 10` tạo dữ liệu cho tài khoản chỉ định và thay thế dữ liệu thử nghiệm Rust cũ. Thêm `--append` để giữ các đợt trước.
+- `cargo run -- ref:seed --rollback` xóa dữ liệu do seeder Rust tạo và hoàn tác hoa hồng, S-Point tương ứng. Dữ liệu thử nghiệm do seeder PHP tạo được giữ lại.
 
 ## API và dữ liệu
 
@@ -48,23 +56,26 @@ Chạy cấu hình mặc định bằng `cargo run -- db:seed`.
 - [ ] Kiểm chứng tích hợp Lazada trên staging với credentials thật.
 - [x] `GET /api/link/product/list`.
 - [x] API leaderboard `/api/stat/leaderboard` theo tháng và toàn thời gian. Đã kiểm thử trên MariaDB.
-- [ ] `/api/order`, import, đồng bộ Lazada và đồng bộ TikTok thủ công.
+- [x] `/api/order`, import, đồng bộ Lazada và đồng bộ TikTok thủ công.
 - [x] Đọc số dư ví, lịch sử giao dịch và danh sách rút tiền. Đã kiểm thử trên MariaDB.
 - [x] Tạo yêu cầu rút tiền, mã VietQR và duyệt hoặc từ chối yêu cầu. Đã kiểm thử trên MariaDB.
 - [ ] Kiểm chứng thông báo rút tiền qua Resend trên staging với template đang bật.
-- [ ] `/api/spoint/{status,checkin,leaderboard,history,exchange,exchanges}`.
+- [x] API trạng thái, bảng xếp hạng, lịch sử và quy đổi S-Point. Đã kiểm thử trên MariaDB.
+- [x] API thực hiện điểm danh `POST /api/spoint/checkin`.
 - [x] `/api/referral/{summary,list}`: tổng quan, thời hạn 365 ngày và phân trang. Đã kiểm thử trên MariaDB.
 - [ ] Ghi thưởng referral theo luồng đơn hàng PHP và chống ghi thưởng hai lần.
 - [x] API admin đọc và cập nhật trạng thái sàn `platforms_status`. Đã kiểm thử trên MariaDB.
 - [x] API admin đọc và cập nhật tỷ lệ hoàn tiền, phí và thuế theo sàn. Đã kiểm thử trên MariaDB.
+- [x] API admin cấu hình điểm danh, mức quy đổi và nhóm ưu tiên/chặn.
 - [x] API admin cập nhật thông tin liên hệ và nội dung SEO của website.
-- [ ] `/api/admin/system-config` gồm checkin-gift, priority/blocked users, early bird và upload ảnh; riêng cấu hình Shopee cookie đã port.
+- [x] `/api/admin/system-config` gồm kích hoạt early bird và upload ảnh; riêng cấu hình Shopee cookie đã port.
 - [x] API lịch sử link cho admin, gồm bộ lọc và phân trang. Đã kiểm thử trên MariaDB.
 - [x] API admin blacklist hoa hồng: danh sách phân trang, thêm và xóa ghim. Đã kiểm thử trên MariaDB.
 - [x] API admin lịch sử giao dịch tổng, lịch sử theo thành viên và tổng quan ví.
-- [ ] Admin S-Point history, analytics và link replace.
-- [ ] Admin email templates gồm danh sách, seed, xem, cập nhật, preview, gửi thử và reset.
-- [ ] Webhook TikTok, callback Lazada, analytics stat và bot Zalo link replace.
+- [x] API admin lịch sử giao dịch S-Point.
+- [x] Admin analytics và link replace.
+- [x] API admin email templates gồm danh sách, seed, xem, cập nhật, preview, gửi thử và reset. Đã kiểm thử trên MariaDB với Resend giả lập.
+- [x] Webhook TikTok, callback Lazada, analytics stat và bot Zalo link replace.
 - [ ] Port schema PHP và đối soát số dư, giao dịch, điểm, đơn hàng, referral, trạng thái và định dạng thời gian với bản sao dữ liệu.
 
 ## Tích hợp, nền và kiểm thử
@@ -72,7 +83,7 @@ Chạy cấu hình mặc định bằng `cargo run -- db:seed`.
 - [ ] Tích hợp Shopee, ShopeeFood, TikTok/Riohub, Turnstile, Zalo, Resend, Telegram và R2.
 - [ ] Kiểm thử OAuth Google thật với callback URL và credentials trên môi trường dev/staging.
 - [ ] Queue jobs gửi email và đồng bộ đơn hàng, gồm retry và chống xử lý lặp.
-- [ ] CLI `data:backup`, `more-commission-push`, `collect-analytic`, `shopee:sync-order`, `shopee:sync-order-old`, `shopeefood:sync-order`, `lazada:sync-order`, `spoint:auto-early-bird`, `spoint:reset` và `ref:seed`.
+- [ ] CLI `data:backup`, `more-commission-push`, `collect-analytic`, `shopee:sync-order`, `shopee:sync-order-old`, `shopeefood:sync-order`, `lazada:sync-order`, `spoint:auto-early-bird` và `spoint:reset`.
 - [ ] Port lịch PHP ở múi giờ `Asia/Ho_Chi_Minh`, kiểm thử chạy đúng giờ và không ghi trùng.
 - [ ] Kiểm thử hợp đồng HTTP, xác thực, phân quyền, nghiệp vụ tiền/điểm, đồng bộ/webhook, giao diện và triển khai.
 
@@ -229,6 +240,8 @@ Chạy cấu hình mặc định bằng `cargo run -- db:seed`.
 
 ## Danh sách endpoint PHP
 
+Đã nối 66/66 endpoint và chạy bộ test Rust trên MariaDB cô lập. Các tích hợp đối tác được kiểm thử bằng phản hồi giả lập. Worker đồng bộ đọc queue `sync-order`.
+
 - [x] `POST /api/auth/google`
 - [x] `POST /api/auth/login`
 - [x] `GET /api/site-settings`
@@ -240,22 +253,22 @@ Chạy cấu hình mặc định bằng `cargo run -- db:seed`.
 - [x] `POST /api/link/convert`
   - TikTok (`type=2`), Shopee (`type=1`) và ShopeeFood (`type=4`) đã port; endpoint vẫn còn các nhánh chưa hoàn thiện.
 - [x] `GET /api/link/product/list`
-- [ ] `GET /api/order`
-- [ ] `POST /api/order/import`
-- [ ] `POST /api/order/lazada/sync`
-- [ ] `POST /api/order/manual-sync`
+- [x] `GET /api/order`
+- [x] `POST /api/order/import`
+- [x] `POST /api/order/lazada/sync`
+- [x] `POST /api/order/manual-sync`
 - [x] `GET /api/stat/leaderboard`
 - [x] `GET /api/wallet`
 - [x] `GET /api/wallet/withdrawals`
 - [x] `GET /api/wallet/transactions`
 - [x] `PUT /api/wallet/withdrawals/{wallet_trans_id}/status`
 - [x] `POST /api/wallet/withdraw`
-- [ ] `GET /api/spoint/status`
-- [ ] `POST /api/spoint/checkin`
-- [ ] `GET /api/spoint/leaderboard`
-- [ ] `GET /api/spoint/history`
-- [ ] `POST /api/spoint/exchange`
-- [ ] `GET /api/spoint/exchanges`
+- [x] `GET /api/spoint/status`
+- [x] `POST /api/spoint/checkin`
+- [x] `GET /api/spoint/leaderboard`
+- [x] `GET /api/spoint/history`
+- [x] `POST /api/spoint/exchange`
+- [x] `GET /api/spoint/exchanges`
 - [x] `GET /api/referral/summary`
 - [x] `GET /api/referral/list`
 - [x] `GET /api/bank-account/{user_id}`
@@ -265,16 +278,16 @@ Chạy cấu hình mặc định bằng `cargo run -- db:seed`.
 - [x] `POST /api/admin/system-config`
 - [x] `GET /api/admin/system-config/commission`
 - [x] `PUT /api/admin/system-config/commission`
-- [ ] `GET /api/admin/system-config/checkin-gift`
-- [ ] `PUT /api/admin/system-config/checkin-gift`
-- [ ] `GET /api/admin/system-config/checkin-gift/priority-users`
-- [ ] `PUT /api/admin/system-config/checkin-gift/priority-users`
-- [ ] `GET /api/admin/system-config/checkin-gift/blocked-users`
-- [ ] `PUT /api/admin/system-config/checkin-gift/blocked-users`
-- [ ] `POST /api/admin/system-config/checkin-gift/trigger-auto-early-bird`
-- [ ] `GET /api/admin/spoint-transactions`
+- [x] `GET /api/admin/system-config/checkin-gift`
+- [x] `PUT /api/admin/system-config/checkin-gift`
+- [x] `GET /api/admin/system-config/checkin-gift/priority-users`
+- [x] `PUT /api/admin/system-config/checkin-gift/priority-users`
+- [x] `GET /api/admin/system-config/checkin-gift/blocked-users`
+- [x] `PUT /api/admin/system-config/checkin-gift/blocked-users`
+- [x] `POST /api/admin/system-config/checkin-gift/trigger-auto-early-bird`
+- [x] `GET /api/admin/spoint-transactions`
 - [x] `PUT /api/admin/system-config/site-settings`
-- [ ] `POST /api/admin/system-config/site-settings/assets/{asset}`
+- [x] `POST /api/admin/system-config/site-settings/assets/{asset}`
 - [x] `GET /api/admin/system-config/shopee_cookie`
 - [x] `PUT /api/admin/system-config/shopee_cookie`
 - [x] `GET /api/admin/history-transaction`
@@ -283,19 +296,19 @@ Chạy cấu hình mặc định bằng `cargo run -- db:seed`.
 - [x] `GET /api/admin/blacklist-commission`
 - [x] `POST /api/admin/blacklist-commission`
 - [x] `DELETE /api/admin/blacklist-commission/{id}`
-- [ ] `GET /api/admin/analytics`
-- [ ] `POST /api/admin/link/replace`
-- [ ] `GET /api/admin/email-templates`
-- [ ] `POST /api/admin/email-templates/seed`
-- [ ] `GET /api/admin/email-templates/{key}`
-- [ ] `PUT /api/admin/email-templates/{key}`
-- [ ] `POST /api/admin/email-templates/{key}/preview`
-- [ ] `POST /api/admin/email-templates/{key}/send-test`
-- [ ] `POST /api/admin/email-templates/{key}/reset`
-- [ ] `POST /api/postback/sync/tiktok`
-- [ ] `GET /api/postback/sync/lazada`
-- [ ] `GET /api/analytics/stat`
-- [ ] `POST /api/link/replace`
+- [x] `GET /api/admin/analytics`
+- [x] `POST /api/admin/link/replace`
+- [x] `GET /api/admin/email-templates`
+- [x] `POST /api/admin/email-templates/seed`
+- [x] `GET /api/admin/email-templates/{key}`
+- [x] `PUT /api/admin/email-templates/{key}`
+- [x] `POST /api/admin/email-templates/{key}/preview`
+- [x] `POST /api/admin/email-templates/{key}/send-test`
+- [x] `POST /api/admin/email-templates/{key}/reset`
+- [x] `POST /api/postback/sync/tiktok`
+- [x] `GET /api/postback/sync/lazada`
+- [x] `GET /api/analytics/stat`
+- [x] `POST /api/link/replace`
 
 ## Kết quả kiểm chứng
 

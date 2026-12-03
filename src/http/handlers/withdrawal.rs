@@ -6,7 +6,7 @@ use ring::rand::{SecureRandom, SystemRandom};
 use serde_json::{Value, json};
 
 use super::{bank_account, link::url_encode};
-use crate::config::services::WithdrawalMail;
+use crate::config::services::ResendTracking;
 use crate::models::{EmailTemplate, User, Wallet, WalletTransaction};
 
 #[laravel::input]
@@ -191,7 +191,7 @@ fn withdrawal_amount(value: &Value) -> Option<i64> {
 
 async fn notify_admin(user: &User) -> laravel::Result<()> {
     let config = laravel::config();
-    let config = config.section::<WithdrawalMail>();
+    let config = config.section::<ResendTracking>();
     let recipients: Vec<_> = config
         .recipients
         .as_deref()

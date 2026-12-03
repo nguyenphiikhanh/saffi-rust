@@ -1,8 +1,26 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="vi">
     <head>
         <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+        <meta name="theme-color" content="#ee4d2d">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-status-bar-style" content="default">
+        <link rel="manifest" href="/manifest.json">
+        {% set brand = page.props.siteBranding|default({}) %}
+        <link rel="icon" href="{{ brand.favicon|default('/saficon.webp') }}">
+        <link rel="apple-touch-icon" href="{{ brand.favicon|default('/saficon.webp') }}">
+        <meta name="description" content="{{ brand.seo_description|default('Hoàn tiền mua sắm cùng Saffi.') }}">
+        <meta property="og:type" content="website">
+        <meta property="og:url" content="{{ page.props.pageUrl|default('') }}">
+        <meta property="og:title" content="{{ brand.site_name|default('Saffi') }}">
+        <meta property="og:description" content="{{ brand.seo_description|default('Hoàn tiền mua sắm cùng Saffi.') }}">
+        <meta property="og:image" content="{{ brand.social_share_image|default('/saffi_gold.webp') }}">
+        <meta name="twitter:card" content="summary_large_image">
+        <meta name="twitter:title" content="{{ brand.site_name|default('Saffi') }}">
+        <meta name="twitter:description" content="{{ brand.seo_description|default('Hoàn tiền mua sắm cùng Saffi.') }}">
+        <meta name="twitter:image" content="{{ brand.social_share_image|default('/saffi_gold.webp') }}">
         <link rel="preconnect" href="https://fonts.bunny.net">
         <link rel="stylesheet" href="https://fonts.bunny.net/css?family=roboto:300,400,500,700">
 

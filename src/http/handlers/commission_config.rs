@@ -60,7 +60,7 @@ pub(super) async fn range(platform: &str) -> laravel::Result<(f64, f64)> {
     ))
 }
 
-async fn load() -> laravel::Result<Value> {
+pub(super) async fn load() -> laravel::Result<Value> {
     let stored: Option<String> = db::table("system_configs")
         .filter(col("key").eq(KEY))
         .value("value")

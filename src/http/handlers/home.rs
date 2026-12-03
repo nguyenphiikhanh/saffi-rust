@@ -12,8 +12,11 @@ pub struct HomeQuery {
 }
 
 pub async fn show(auth: Auth<User>, Query(query): Query<HomeQuery>) -> laravel::Result<Response> {
-    if auth.user().await?.is_none() {
+    let Some(user) = auth.user().await? else {
         return Ok(referral::login_with_code(query.referral_code.as_deref()).into_response());
+    };
+    if user.role == "admin" {
+        return Ok(Redirect::to("/admin").into_response());
     }
 
     Ok(inertia::render(

@@ -1,6 +1,7 @@
 use laravel::db::seeder;
 
 mod email_templates;
+pub mod referral;
 mod system_configs;
 
 pub use email_templates::email_templates;

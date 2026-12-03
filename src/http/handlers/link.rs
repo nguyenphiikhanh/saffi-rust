@@ -340,6 +340,60 @@ async fn batch_shopee_link(
         return Ok(None);
     };
 
+    let params = [json!({"originalLink": original_link, "advancedLinkParams": {"subId1": sub_id}})];
+    let Some(payload) = send_shopee_batch(base_api, cookie, &params).await? else {
+        return Ok(None);
+    };
+    let Some(item) = payload.pointer("/data/batchCustomLink/0") else {
+        return Ok(None);
+    };
+    if item.get("failCode").and_then(Value::as_i64) != Some(0) {
+        return Ok(None);
+    }
+    Ok(item.get("shortLink").and_then(Value::as_str).map(str::to_owned))
+}
+
+pub(super) async fn batch_replace(params: &[Value]) -> laravel::Result<Vec<Value>> {
+    let cache = laravel::cache::memo()?;
+    let mut cookie_data = super::system_config::read_cookie(&cache, true).await;
+    if cookie_data.is_none() {
+        cookie_data = super::system_config::read_cookie(&cache, false).await;
+    }
+    let cookie = cookie_data
+        .as_ref()
+        .filter(|data| {
+            data.get("expires_at")
+                .and_then(Value::as_i64)
+                .is_none_or(|expires| expires > laravel::now().timestamp().as_second() + 86400)
+        })
+        .and_then(|data| data.get("cookie"))
+        .and_then(Value::as_str)
+        .filter(|value| !value.is_empty())
+        .ok_or_else(|| {
+            laravel::abort_with(
+                500,
+                "Không thể thay link Shopee. Cookie chưa được cài đặt hoặc đã hết hạn.",
+            )
+        })?;
+    let app = laravel::config();
+    let base_api = app
+        .section::<crate::config::services::ShopeeAffiliate>()
+        .base_api
+        .as_deref()
+        .filter(|value| !value.trim().is_empty())
+        .ok_or_else(|| laravel::abort(503))?;
+    send_shopee_batch(base_api, cookie, params)
+        .await?
+        .and_then(|payload| {
+            payload
+                .pointer("/data/batchCustomLink")
+                .and_then(Value::as_array)
+                .cloned()
+        })
+        .ok_or_else(|| laravel::abort(500))
+}
+
+async fn send_shopee_batch(base_api: &str, cookie: &str, params: &[Value]) -> laravel::Result<Option<Value>> {
     let endpoint = format!("{}/gql?q=batchCustomLink", base_api.trim_end_matches('/'));
     let graphql = "query batchGetCustomLink($linkParams: [CustomLinkParam!], $sourceCaller: SourceCaller) { batchCustomLink(linkParams: $linkParams, sourceCaller: $sourceCaller) { shortLink longLink failCode } }";
     let response = laravel::http::client::post(endpoint)
@@ -354,10 +408,7 @@ async fn batch_shopee_link(
             "operationName": "batchGetCustomLink",
             "query": graphql,
             "variables": {
-                "linkParams": [{
-                    "originalLink": original_link,
-                    "advancedLinkParams": { "subId1": sub_id },
-                }],
+                "linkParams": params,
                 "sourceCaller": "CUSTOM_LINK_CALLER",
             }
         }))
@@ -365,14 +416,7 @@ async fn batch_shopee_link(
     if !response.successful() {
         return Ok(None);
     }
-    let payload = response.json::<Value>()?;
-    let Some(item) = payload.pointer("/data/batchCustomLink/0") else {
-        return Ok(None);
-    };
-    if item.get("failCode").and_then(Value::as_i64) != Some(0) {
-        return Ok(None);
-    }
-    Ok(item.get("shortLink").and_then(Value::as_str).map(str::to_owned))
+    Ok(Some(response.json::<Value>()?))
 }
 
 async fn is_blacklisted(user_id: i64) -> laravel::Result<bool> {

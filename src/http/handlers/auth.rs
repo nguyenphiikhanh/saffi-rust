@@ -255,6 +255,9 @@ pub async fn google_callback(auth: Auth<User>, session: Session) -> laravel::Res
 
     auth.login(&user).remember(true).await?;
 
+    if user.role == "admin" {
+        return Ok(Redirect::to("/admin"));
+    }
     Ok(Redirect::intended(home::show, ()))
 }
 
@@ -341,7 +344,7 @@ async fn ensure_wallet(user: &User) -> laravel::Result<()> {
     Ok(())
 }
 
-pub(super) async fn unique_referral_code() -> laravel::Result<String> {
+pub(crate) async fn unique_referral_code() -> laravel::Result<String> {
     loop {
         let code = laravel::str::random(6).to_ascii_uppercase();
         if User::first_where(User::referral_code.eq(&code)).await?.is_none() {
@@ -363,6 +366,9 @@ pub async fn login(auth: Auth<User>, login: ValidRequest<Login>) -> laravel::Res
 
     rate_limit::clear(&key).await?;
 
+    if auth.user().await?.is_some_and(|user| user.role == "admin") {
+        return Ok(Redirect::to("/admin"));
+    }
     Ok(Redirect::intended(home::show, ()))
 }
 

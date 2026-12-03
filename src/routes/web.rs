@@ -1,7 +1,7 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
-use crate::http::handlers::{auth, home, link, public_pages, referral};
+use crate::http::handlers::{account_pages, admin_pages, auth, home, link, public_pages, referral};
 
 pub fn routes(route: &mut Router) {
     route.middleware(RedirectIfAuthenticated).group(|route| {
@@ -17,6 +17,16 @@ pub fn routes(route: &mut Router) {
 
     route.post("/dang-xuat", auth::logout).middleware(Authenticate);
     route.get("/", home::show);
+    route.get("/don-hang", account_pages::orders);
+    route.get("/ho-so", account_pages::profile);
+    route.get("/tai-chinh", account_pages::finance);
+    route.get("/qua-tang", account_pages::gifts);
+    route.get("/hoan-tien", account_pages::cashback);
+    route
+        .middleware(Authenticate)
+        .prefix("/app-data")
+        .group(super::api::authenticated);
+
     route.post("/chuyen-link", link::convert_web).middleware(Authenticate);
     route
         .get("/uu-dai-shopee", crate::http::handlers::shopee_offers::index)
@@ -25,6 +35,10 @@ pub fn routes(route: &mut Router) {
     route.get("/ho-tro", public_pages::support);
     route.get("/gioi-thieu", referral::show);
     route.get("/r/{code}", referral::redirect_link);
+
+    for path in admin_pages::PAGES {
+        route.get(*path, admin_pages::show);
+    }
 
     route.fallback(async || laravel::abort(404));
 }

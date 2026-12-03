@@ -8,6 +8,8 @@ pub struct Sentry {
 
 #[derive(Debug, Clone, Section)]
 pub struct TikTokAffiliate {
+    #[env("TIKTOK_POSTBACK_SECRET")]
+    pub signing_secret: Option<String>,
     #[env("TIKTOK_BASE_API")]
     pub base_api: Option<String>,
     #[env("TIKTOK_BASE_API_CREATOR")]
@@ -33,7 +35,7 @@ pub struct ShopeeAffiliate {
 }
 
 #[derive(Clone, Section)]
-pub struct WithdrawalMail {
+pub struct ResendTracking {
     #[env("RESEND_API_KEY")]
     pub api_key: Option<String>,
     #[env("RESEND_TRACKING_EMAIL")]
@@ -58,4 +60,18 @@ pub struct LazadaAffiliate {
     pub app_secret: Option<String>,
     #[env("LAZADA_USER_TOKEN")]
     pub user_token: Option<String>,
+}
+
+#[derive(Clone, Section)]
+pub struct Turnstile {
+    #[env("TURNSTILE_SECRET_KEY")]
+    pub secret_key: Option<String>,
+    #[env("TURNSTILE_SITE_KEY")]
+    pub site_key: Option<String>,
+}
+
+#[derive(Clone, Section)]
+pub struct ZaloBot {
+    #[env("ZALO_BOT_API_KEY")]
+    pub api_key: Option<String>,
 }

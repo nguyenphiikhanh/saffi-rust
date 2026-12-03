@@ -1,16 +1,27 @@
+pub mod account_pages;
+pub mod admin_pages;
+pub mod analytics;
 pub mod auth;
 pub mod bank_account;
+pub mod checkin;
+pub mod checkin_config;
 pub mod commission_blacklist;
 pub mod commission_config;
+pub mod email_templates;
 pub mod home;
 mod lazada;
 pub mod leaderboard;
 pub mod link;
 pub mod link_history;
+pub mod link_replace;
+pub mod order_sync;
+pub mod orders;
 pub mod public_pages;
 pub mod referral;
 pub mod shopee_offers;
 pub mod site_settings;
+pub mod spoint;
+pub mod spoint_exchange;
 pub mod system_config;
 pub mod transaction_history;
 

@@ -95,7 +95,7 @@ pub(super) async fn convert(user_id: i64, original_link: &str) -> laravel::Resul
     })))
 }
 
-async fn request<const N: usize>(
+pub(super) async fn request<const N: usize>(
     config: &LazadaAffiliate,
     path: &str,
     fields: [(&str, String); N],
