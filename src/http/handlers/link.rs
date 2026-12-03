@@ -28,16 +28,6 @@ pub async fn convert(
 }
 
 pub async fn convert_web(user: Authenticated<User>, form: ValidRequest<LinkConvert>) -> laravel::Result<Json<Value>> {
-    let platform = match form.link_type.unwrap_or(1) {
-        1 => "shopee",
-        2 => "tiktok",
-        3 => "lazada",
-        4 => "shopeefood",
-        _ => return Err(laravel::abort(422)),
-    };
-    if !enabled_platforms().await?[platform].as_bool().unwrap_or(false) {
-        return Err(laravel::abort_with(422, "Sàn hiện chưa mở chuyển đổi liên kết."));
-    }
     convert_for_user(&user, &form).await
 }
 
@@ -55,6 +45,17 @@ async fn convert_for_user(user: &User, form: &LinkConvert) -> laravel::Result<Js
     let link_type = form.link_type.unwrap_or(1);
     if !(1..=4).contains(&link_type) {
         return Err(laravel::abort(422));
+    }
+    let platform = match link_type {
+        1 => "shopee",
+        2 => "tiktok",
+        3 => "lazada",
+        4 => "shopeefood",
+        _ => unreachable!(),
+    };
+    let enabled = enabled_platforms().await?;
+    if !enabled.get(platform).and_then(Value::as_bool).unwrap_or(false) {
+        return Err(laravel::abort_with(422, "Sàn hiện chưa mở chuyển đổi liên kết."));
     }
     if link_type == 1 {
         return convert_shopee(user.id, &form.original_link).await;

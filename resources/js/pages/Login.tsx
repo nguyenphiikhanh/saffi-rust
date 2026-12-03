@@ -30,7 +30,12 @@ export default function Login({ settings, google_error, status }: Props) {
         post('/dang-nhap', {
             onError: (formErrors) => {
                 const firstError = Object.values(formErrors)[0];
-                setErrorMessage(typeof firstError === 'string' ? firstError : 'Đăng nhập thất bại. Vui lòng kiểm tra lại thông tin.');
+                const message = typeof firstError === 'string' ? firstError : '';
+                setErrorMessage(
+                    /these credentials do not match our records/i.test(message)
+                        ? 'Thông tin không chính xác, vui lòng thử lại.'
+                        : message || 'Đăng nhập thất bại. Vui lòng kiểm tra lại thông tin.',
+                );
             },
         });
     }
