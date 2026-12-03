@@ -29,3 +29,19 @@ pub struct ShopeeAffiliate {
     #[env("SHOPEE_FETCH_PRODUCT_API_KEY")]
     pub fetch_product_api_key: Option<String>,
 }
+
+#[derive(Clone, Section)]
+pub struct WithdrawalMail {
+    #[env("RESEND_API_KEY")]
+    pub api_key: Option<String>,
+    #[env("RESEND_TRACKING_EMAIL")]
+    pub sender: Option<String>,
+    #[env("RESEND_TRACKING_ADMIN_EMAIL")]
+    pub recipients: Option<String>,
+}
+
+#[derive(Clone, Section)]
+pub struct ReferralSettings {
+    #[env("APP_TIMEZONE", default = "Asia/Ho_Chi_Minh")]
+    pub timezone: String,
+}

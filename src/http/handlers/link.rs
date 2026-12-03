@@ -385,7 +385,7 @@ fn digit_prefix(value: &str) -> Option<&str> {
     (length > 0).then_some(&value[..length])
 }
 
-fn url_encode(value: &str) -> String {
+pub(super) fn url_encode(value: &str) -> String {
     let mut encoded = String::with_capacity(value.len());
     for byte in value.bytes() {
         if byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.' | b'~') {

@@ -4,7 +4,7 @@ use serde_json::json;
 
 use crate::http::{
     guards::SanctumTokens,
-    handlers::{auth, bank_account, wallet},
+    handlers::{auth, bank_account, referral, wallet, withdrawal},
 };
 
 pub fn routes(route: &mut Router) {
@@ -19,11 +19,18 @@ pub fn routes(route: &mut Router) {
         route.put("/user/update", auth::api_update_user);
         route.post("/user/password", auth::api_update_password);
         route.get("/user/list", auth::api_user_list);
+        route.get("/referral/summary", referral::summary);
+        route.get("/referral/list", referral::index);
         route.get("/bank-account/{user_id}", bank_account::show);
         route.put("/bank-account/{user_id}", bank_account::update);
         route.get("/wallet", wallet::show);
         route.get("/wallet/transactions", wallet::transactions);
         route.get("/wallet/withdrawals", wallet::withdrawals);
+        route.post("/wallet/withdraw", withdrawal::store);
+        route.put(
+            "/wallet/withdrawals/{wallet_trans_id}/status",
+            withdrawal::update_status,
+        );
         route.post("/link/convert", crate::http::handlers::link::convert);
         route.get(
             "/admin/system-config/shopee_cookie",

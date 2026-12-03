@@ -14,10 +14,12 @@
 - [ ] Trang chủ `/` gồm converter affiliate, ưu đãi Shopee và leaderboard.
 - [x] Trang hướng dẫn `/huong-dan` và trang hỗ trợ `/ho-tro` trên React, Ant Design và Tailwind.
 - [ ] Trang quà tặng `/qua-tang`, lịch sử và đổi S-Point, bảng xếp hạng, ưu đãi early bird.
-- [ ] Trang `/hoan-tien`, `/gioi-thieu`, `/don-hang`, `/ho-so` và `/tai-chinh`.
+- [x] Trang `/gioi-thieu` dùng React, Ant Design và Tailwind, hiển thị liên kết, quy tắc và danh sách phân trang.
+- [ ] Trang `/hoan-tien`, `/don-hang`, `/ho-so` và `/tai-chinh`.
 - [ ] Khu quản trị gồm tổng quan, analytics, đơn hàng, rút tiền, user, blacklist, lịch sử giao dịch, lịch sử link, công cụ và quà điểm danh.
 - [ ] Cài đặt admin gồm cấu hình chung, Shopee, TikTok, Lazada, ảnh branding và email template.
-- [ ] Trang 404, chuyển hướng `/r/:code`, PWA, metadata và trải nghiệm mobile.
+- [x] Chuyển hướng `/r/:code` và giữ mã giới thiệu khi khách sang trang đăng nhập.
+- [ ] Trang 404, PWA, metadata và trải nghiệm mobile.
 
 ## Seeding
 
@@ -42,9 +44,11 @@ Chạy cấu hình mặc định bằng `cargo run -- db:seed`.
 - [ ] Nhánh Lazada của `POST /api/link/convert`, `GET /api/link/product/list` và leaderboard `/api/stat/leaderboard`.
 - [ ] `/api/order`, import, đồng bộ Lazada và đồng bộ TikTok thủ công.
 - [x] Đọc số dư ví, lịch sử giao dịch và danh sách rút tiền. Đã kiểm thử trên MariaDB.
-- [ ] Tạo yêu cầu rút tiền và duyệt hoặc từ chối yêu cầu.
+- [x] Tạo yêu cầu rút tiền, mã VietQR và duyệt hoặc từ chối yêu cầu. Đã kiểm thử trên MariaDB.
+- [ ] Kiểm chứng thông báo rút tiền qua Resend trên staging với template đang bật.
 - [ ] `/api/spoint/{status,checkin,leaderboard,history,exchange,exchanges}`.
-- [ ] `/api/referral/{summary,list}` và quy tắc thưởng, chống ghi thưởng hai lần.
+- [x] `/api/referral/{summary,list}`: tổng quan, thời hạn 365 ngày và phân trang. Đã kiểm thử trên MariaDB.
+- [ ] Ghi thưởng referral theo luồng đơn hàng PHP và chống ghi thưởng hai lần.
 - [ ] `/api/admin/system-config` gồm commission, checkin-gift, priority/blocked users, early bird, site settings và upload; riêng cấu hình Shopee cookie đã port.
 - [ ] Admin link history, S-Point history, transaction history/overview, blacklist, analytics và link replace.
 - [ ] Admin email templates gồm danh sách, seed, xem, cập nhật, preview, gửi thử và reset.
@@ -232,16 +236,16 @@ Chạy cấu hình mặc định bằng `cargo run -- db:seed`.
 - [x] `GET /api/wallet`
 - [x] `GET /api/wallet/withdrawals`
 - [x] `GET /api/wallet/transactions`
-- [ ] `PUT /api/wallet/withdrawals/{wallet_trans_id}/status`
-- [ ] `POST /api/wallet/withdraw`
+- [x] `PUT /api/wallet/withdrawals/{wallet_trans_id}/status`
+- [x] `POST /api/wallet/withdraw`
 - [ ] `GET /api/spoint/status`
 - [ ] `POST /api/spoint/checkin`
 - [ ] `GET /api/spoint/leaderboard`
 - [ ] `GET /api/spoint/history`
 - [ ] `POST /api/spoint/exchange`
 - [ ] `GET /api/spoint/exchanges`
-- [ ] `GET /api/referral/summary`
-- [ ] `GET /api/referral/list`
+- [x] `GET /api/referral/summary`
+- [x] `GET /api/referral/list`
 - [x] `GET /api/bank-account/{user_id}`
 - [x] `PUT /api/bank-account/{user_id}`
 - [ ] `GET /api/admin/link-history`

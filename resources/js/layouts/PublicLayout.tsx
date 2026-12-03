@@ -21,8 +21,10 @@ export default function PublicLayout({ children, name = 'Saffi', logo = '/saffi_
                             <img className="h-9 w-auto" src={logo} alt={name} />
                         </Link>
                         <div className="flex items-center gap-5 text-sm font-medium">
+                            <Link href="/gioi-thieu">Giới thiệu</Link>
                             <Link href="/huong-dan">Hướng dẫn</Link>
                             <Link href="/ho-tro">Hỗ trợ</Link>
+                            <Link href="/gioi-thieu">Giới thiệu</Link>
                         </div>
                     </nav>
                 </header>

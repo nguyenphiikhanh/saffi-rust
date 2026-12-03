@@ -7,12 +7,12 @@ use serde_json::{Value, json};
 use crate::models::User;
 
 #[derive(db::FromRow, Serialize)]
-struct BankAccount {
+pub(super) struct BankAccount {
     user_id: String,
-    bank_id: String,
+    pub(super) bank_id: String,
     bank_name: String,
-    account_no: String,
-    account_name: String,
+    pub(super) account_no: String,
+    pub(super) account_name: String,
 }
 
 #[laravel::input]
@@ -34,11 +34,14 @@ pub async fn show(user: Authenticated<User>, request: Request) -> laravel::Resul
         return Ok(forbidden());
     }
 
-    let account: Option<BankAccount> = db::table("bank_accounts")
+    Ok(success(json!(find(user_id).await?)))
+}
+
+pub(super) async fn find(user_id: i64) -> laravel::Result<Option<BankAccount>> {
+    db::table("bank_accounts")
         .filter(col("user_id").eq(user_id.to_string()))
         .first()
-        .await?;
-    Ok(success(json!(account)))
+        .await
 }
 
 pub async fn update(user: Authenticated<User>, form: ValidRequest<UpdateBankAccount>) -> laravel::Result<Response> {

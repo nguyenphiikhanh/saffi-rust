@@ -1,7 +1,7 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
-use crate::http::handlers::{auth, public_pages, welcome};
+use crate::http::handlers::{auth, public_pages, referral, welcome};
 
 pub fn routes(route: &mut Router) {
     route.middleware(RedirectIfAuthenticated).group(|route| {
@@ -19,6 +19,8 @@ pub fn routes(route: &mut Router) {
     route.get("/", welcome::show);
     route.get("/huong-dan", public_pages::guide);
     route.get("/ho-tro", public_pages::support);
+    route.get("/gioi-thieu", referral::show);
+    route.get("/r/{code}", referral::redirect_link);
 
     route.fallback(async || laravel::abort(404));
 }

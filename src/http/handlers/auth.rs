@@ -341,7 +341,7 @@ async fn ensure_wallet(user: &User) -> laravel::Result<()> {
     Ok(())
 }
 
-async fn unique_referral_code() -> laravel::Result<String> {
+pub(super) async fn unique_referral_code() -> laravel::Result<String> {
     loop {
         let code = laravel::str::random(6).to_ascii_uppercase();
         if User::first_where(User::referral_code.eq(&code)).await?.is_none() {
