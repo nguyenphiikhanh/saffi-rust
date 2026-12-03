@@ -8,6 +8,7 @@ import {
     GiftFilled,
     GiftOutlined,
     LockOutlined,
+    LoadingOutlined,
     ShoppingOutlined,
     StarFilled,
     ThunderboltFilled,
@@ -41,7 +42,7 @@ type Turnstile = {
         element: HTMLElement,
         options: {
             sitekey: string;
-            size: 'normal';
+            size: 'invisible';
             theme: 'light';
             callback: (value: string) => void;
             'expired-callback': () => void;
@@ -85,7 +86,7 @@ export default function Gifts() {
             setCaptchaError(false);
             widget.current = api.render(target.current, {
                 sitekey: siteKey!,
-                size: 'normal',
+                size: 'invisible',
                 theme: 'light',
                 callback: (value) => {
                     setCaptchaError(false);
@@ -234,9 +235,7 @@ export default function Gifts() {
                                 {!status.data?.checked_in_today ? (
                                     <>
                                         {siteKey && (
-                                            <div className="my-3 rounded-xl bg-white p-2">
-                                                <div ref={target} className="flex min-h-[65px] w-full origin-center scale-[0.86] justify-center overflow-hidden sm:scale-100" />
-                                            </div>
+                                            <div ref={target} className="hidden" />
                                         )}
                                         {status.data && !siteKey && (
                                             <Alert
@@ -255,7 +254,9 @@ export default function Gifts() {
                                             onClick={() => void action('/spoint/checkin', { turnstile_token: token }, 'Điểm danh thành công!')}
                                             className="!h-10 rounded-xl !border-0 !bg-amber-400 !font-black !text-slate-900 !shadow-lg !shadow-amber-400/30 hover:!bg-amber-300 sm:!h-12 sm:!rounded-2xl"
                                         >
-                                            {!busy && <ThunderboltOutlined className="mr-2" />}
+                                            {!busy && (siteKey && !token
+                                                ? <LoadingOutlined className="mr-2 animate-spin" />
+                                                : <ThunderboltOutlined className="mr-2" />)}
                                             {busy ? 'Đang điểm danh…' : siteKey && !token ? 'Chờ xác thực…' : 'Điểm danh ngay'}
                                         </Button>
                                         <p className="mb-0 mt-2 text-[9px] leading-tight text-orange-100/90 sm:text-[10px]">
@@ -265,9 +266,15 @@ export default function Gifts() {
                                 ) : (
                                     <div className="space-y-2">
                                         <div>
-                                            <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/80 px-3 py-1 text-[11px] font-black uppercase tracking-wider text-white shadow-sm sm:text-xs">
-                                                <CheckCircleOutlined /> Đã nhận thưởng
-                                            </div>
+                                            <Button
+                                                type="primary"
+                                                block
+                                                disabled
+                                                icon={<CheckCircleOutlined />}
+                                                className="!h-10 !cursor-default !rounded-xl !border-0 !bg-emerald-500 !font-black !text-white !opacity-100 !shadow-lg !shadow-emerald-500/20 sm:!h-12 sm:!rounded-2xl"
+                                            >
+                                                Đã điểm danh hôm nay
+                                            </Button>
                                             <p className="mb-0 mt-1.5 text-[10px] leading-tight text-orange-100/90 sm:text-[11px]">
                                                 Bạn đã điểm danh hôm nay, hãy quay lại vào ngày mai nhé.
                                             </p>
