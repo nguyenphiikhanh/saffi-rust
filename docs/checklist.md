@@ -41,7 +41,8 @@ Chạy cấu hình mặc định bằng `cargo run -- db:seed`.
 - [x] Nhánh ShopeeFood (`type=4`): logic batch và admin lưu cookie vào cache Rust-readable đã có. Cookie PHP cũ dùng cache serialized không tự đọc được; cần lưu lại cookie qua endpoint Rust.
 - [ ] Nhánh Lazada của `POST /api/link/convert`, `GET /api/link/product/list` và leaderboard `/api/stat/leaderboard`.
 - [ ] `/api/order`, import, đồng bộ Lazada và đồng bộ TikTok thủ công.
-- [ ] `/api/wallet`, transactions, withdrawals, duyệt rút.
+- [x] Đọc số dư ví, lịch sử giao dịch và danh sách rút tiền. Đã kiểm thử trên MariaDB.
+- [ ] Tạo yêu cầu rút tiền và duyệt hoặc từ chối yêu cầu.
 - [ ] `/api/spoint/{status,checkin,leaderboard,history,exchange,exchanges}`.
 - [ ] `/api/referral/{summary,list}` và quy tắc thưởng, chống ghi thưởng hai lần.
 - [ ] `/api/admin/system-config` gồm commission, checkin-gift, priority/blocked users, early bird, site settings và upload; riêng cấu hình Shopee cookie đã port.
@@ -228,9 +229,9 @@ Chạy cấu hình mặc định bằng `cargo run -- db:seed`.
 - [ ] `POST /api/order/lazada/sync`
 - [ ] `POST /api/order/manual-sync`
 - [ ] `GET /api/stat/leaderboard`
-- [ ] `GET /api/wallet`
-- [ ] `GET /api/wallet/withdrawals`
-- [ ] `GET /api/wallet/transactions`
+- [x] `GET /api/wallet`
+- [x] `GET /api/wallet/withdrawals`
+- [x] `GET /api/wallet/transactions`
 - [ ] `PUT /api/wallet/withdrawals/{wallet_trans_id}/status`
 - [ ] `POST /api/wallet/withdraw`
 - [ ] `GET /api/spoint/status`

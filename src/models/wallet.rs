@@ -1,4 +1,6 @@
-use laravel::model::model;
+use laravel::model::{BelongsTo, model};
+
+use super::User;
 use laravel::time::Timestamp;
 
 #[model]
@@ -13,4 +15,6 @@ pub struct Wallet {
     pub total_paid: i64,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
+    #[belongs_to]
+    pub user: BelongsTo<User>,
 }
