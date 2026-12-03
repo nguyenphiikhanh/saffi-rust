@@ -1,7 +1,7 @@
 use laravel::auth::Authenticate;
 use laravel::http::middleware::Throttle;
+use laravel::http::{Next, middleware};
 use laravel::prelude::*;
-use serde_json::json;
 
 use crate::http::{
     guards::SanctumTokens,
@@ -9,7 +9,6 @@ use crate::http::{
 };
 
 pub fn routes(route: &mut Router) {
-    route.get("/version", async || Json(json!({ "laravel": laravel::VERSION })));
     route.get("/site-settings", crate::http::handlers::site_settings::show);
     route.post("/auth/login", auth::api_login);
     route.post("/auth/google", auth::api_google_login);
@@ -28,10 +27,17 @@ pub fn routes(route: &mut Router) {
 
     route
         .middleware(Authenticate::via::<SanctumTokens>())
+        .middleware(Throttle::per_minute(60))
+        .middleware(validate_limit)
         .group(authenticated);
 }
 
-pub(super) fn authenticated(route: &mut Router) {
+fn authenticated(route: &mut Router) {
+    route.post("/link/convert", crate::http::handlers::link::convert);
+    account_routes(route);
+}
+
+pub(super) fn account_routes(route: &mut Router) {
     route.get("/auth/user", auth::api_user);
     route.post("/auth/logout", auth::api_logout);
     route.put("/user/update", auth::api_update_user);
@@ -72,7 +78,6 @@ pub(super) fn authenticated(route: &mut Router) {
     );
     route.get("/link/product/list", crate::http::handlers::shopee_offers::index);
     route.post("/admin/link/replace", crate::http::handlers::link_replace::admin);
-    route.post("/link/convert", crate::http::handlers::link::convert);
     route.get("/admin/blacklist-commission", commission_blacklist::index);
     route.post("/admin/blacklist-commission", commission_blacklist::store);
     route.delete("/admin/blacklist-commission/{id}", commission_blacklist::destroy);
@@ -163,4 +168,26 @@ pub(super) fn authenticated(route: &mut Router) {
         "/admin/system-config/shopee_cookie",
         crate::http::handlers::system_config::update_shopee_cookie,
     );
+}
+
+#[laravel::query]
+struct ApiPagination {
+    limit: Option<String>,
+}
+
+#[middleware]
+async fn validate_limit(Query(query): Query<ApiPagination>, request: Request, next: Next) -> Response {
+    if let Some(limit) = query.limit {
+        if !matches!(limit.parse::<u64>(), Ok(10 | 20 | 50 | 100)) {
+            return (
+                StatusCode::UNPROCESSABLE_ENTITY,
+                Json(serde_json::json!({
+                    "success": false,
+                    "message": "The allowed limit values are [10, 20, 50, 100]."
+                })),
+            )
+                .into_response();
+        }
+    }
+    next.run(request).await
 }

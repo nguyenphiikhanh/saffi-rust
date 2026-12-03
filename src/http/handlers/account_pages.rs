@@ -31,7 +31,7 @@ async fn render(auth: Auth<User>, component: &'static str) -> laravel::Result<Re
     if user.role == "admin" {
         return Ok(Redirect::to("/admin").into_response());
     }
-    if component == "Gifts" && !super::checkin_config::load().await?.enabled {
+    if component == "Gifts" && !super::checkin_config::is_enabled().await? {
         return Ok(Redirect::to("/tai-chinh").into_response());
     }
     let platforms = if component == "Cashback" {

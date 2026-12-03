@@ -17,6 +17,12 @@ pub struct GoogleRedirectQuery {
     ref_code: Option<String>,
 }
 
+#[laravel::query]
+pub struct LoginQuery {
+    code: Option<String>,
+    error: Option<String>,
+}
+
 #[laravel::input]
 #[validate(anyone)]
 pub struct ForgotPassword {
@@ -94,7 +100,12 @@ pub struct Login {
 }
 
 #[laravel::auth::page(login)]
-pub async fn show(session: Session) -> laravel::Result<Page> {
+pub async fn show(auth: Auth<User>, session: Session, Query(query): Query<LoginQuery>) -> laravel::Result<Response> {
+    // PHP deployments can have the login page itself registered as the OAuth callback.
+    if query.code.is_some() || query.error.is_some() {
+        return Ok(google_callback(auth, session).await?.into_response());
+    }
+
     Ok(inertia::render(
         "Login",
         props! {
@@ -102,7 +113,8 @@ pub async fn show(session: Session) -> laravel::Result<Page> {
             google_error => session.pull::<String>("google_login_error"),
             status => session.pull::<String>("auth_status"),
         },
-    ))
+    )
+    .into_response())
 }
 
 pub async fn show_forgot_password(session: Session) -> laravel::Result<Page> {
@@ -232,6 +244,13 @@ pub async fn google_callback(auth: Auth<User>, session: Session) -> laravel::Res
         Ok(profile) => profile,
         Err(social::Error::Denied) => {
             session.flash("google_login_error", "Bạn đã huỷ đăng nhập bằng Google.");
+            return Ok(Redirect::to("/dang-nhap"));
+        }
+        Err(social::Error::InvalidState) => {
+            session.flash(
+                "google_login_error",
+                "Phiên đăng nhập Google đã hết hạn. Vui lòng thử lại.",
+            );
             return Ok(Redirect::to("/dang-nhap"));
         }
         Err(error) => return Err(error.into()),

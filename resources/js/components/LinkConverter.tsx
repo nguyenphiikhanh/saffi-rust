@@ -102,7 +102,7 @@ export default function LinkConverter({ enabled }: { enabled: Platforms }) {
         }
         setLoading(true);
         try {
-            const response = await fetch('/chuyen-link', {
+            const response = await fetch('/app-data/link/convert', {
                 method: 'POST',
                 headers: {
                     Accept: 'application/json',

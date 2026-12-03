@@ -193,6 +193,10 @@ pub async fn update_blocked(
     Ok(success(blocked_details(updated.blocked_group).await?))
 }
 
+pub(crate) async fn is_enabled() -> laravel::Result<bool> {
+    Ok(load().await?.enabled)
+}
+
 pub(super) async fn load() -> laravel::Result<Settings> {
     let stored: Option<String> = db::table("system_configs")
         .filter(col("key").eq(KEY))

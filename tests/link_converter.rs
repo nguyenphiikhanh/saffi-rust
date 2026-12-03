@@ -29,13 +29,13 @@ async fn home_converter_uses_session_and_records_the_affiliate_link(app: Applica
     );
     let input = json!({"type": 2, "originalLink": "https://www.tiktok.com/t/product"});
 
-    app.post("/chuyen-link").json(&input).await.assert_unauthorized();
-    app.post("/chuyen-link")
+    app.post("/app-data/link/convert").json(&input).await.assert_unauthorized();
+    app.post("/app-data/link/convert")
         .acting_as(&user)
         .json(json!({"type": 3, "originalLink": "https://www.lazada.vn/item"}))
         .await
         .assert_status(422);
-    app.post("/chuyen-link")
+    app.post("/app-data/link/convert")
         .acting_as(&user)
         .json(input)
         .await
@@ -98,7 +98,7 @@ async fn lazada_links_use_signed_requests_and_reuse_the_product_feed(app: Applic
         );
 
     for _ in 0..2 {
-        app.post("/chuyen-link")
+        app.post("/app-data/link/convert")
             .acting_as(&user)
             .json(json!({"type": 3, "originalLink": "https://www.lazada.vn/products/item-i123-s456.html"}))
             .await

@@ -1,0 +1,10 @@
+.login-page button:enabled,
+.login-page [role='button']:not([aria-disabled='true']):not(:disabled) {
+    cursor: pointer;
+}
+
+@media (max-width: 768px) {
+    html:has(.login-page) {
+        font-size: 14px;
+    }
+}

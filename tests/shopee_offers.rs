@@ -19,7 +19,7 @@ async fn offers_preserve_the_php_request_and_response_contract(app: Application)
         }}}}),
     );
 
-    app.get("/uu-dai-shopee?page=2&keyword=giay")
+    app.get("/app-data/link/product/list?page=2&keyword=giay")
         .acting_as(&user)
         .await
         .assert_ok()

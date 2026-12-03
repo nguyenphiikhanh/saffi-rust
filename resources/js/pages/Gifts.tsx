@@ -110,9 +110,9 @@ export default function Gifts() {
         <PublicLayout>
             <Head title="Điểm danh nhận quà | Saffi" />
             {holder}
-            <div className="space-y-5">
+            <div className="mx-auto max-w-6xl space-y-5">
                 {status.error && <Alert type="error" title={status.error} />}
-                <Card title="Điểm danh nhận quà" loading={status.loading}>
+                <Card className="border-orange-100 bg-orange-50" title="Điểm danh nhận quà" loading={status.loading}>
                     <div className="mb-4 grid grid-cols-2 gap-3">
                         <Statistic title="S-Point khả dụng" value={status.data?.spoint_balance ?? 0} />
                         <Statistic title="Chuỗi điểm danh" value={status.data?.spoint_streak ?? 0} suffix="/ 5" />
@@ -138,84 +138,90 @@ export default function Gifts() {
                         {status.data?.checked_in_today ? 'Đã điểm danh hôm nay' : 'Điểm danh ngay'}
                     </Button>
                 </Card>
-                <Card title="Đổi S-Point sang tiền hoàn" loading={status.loading}>
-                    <div className="mb-3 flex flex-wrap gap-2">
-                        {status.data?.exchange_options.map((option, index) => (
-                            <Tag key={index}>
-                                {option.points} điểm · {vnd.format(option.amount_vnd)}
-                            </Tag>
-                        ))}
-                    </div>
-                    <Form
-                        layout="inline"
-                        onFinish={(values) => action('/spoint/exchange', values, 'Đã quy đổi S-Point vào ví.')}
-                    >
-                        <Form.Item
-                            label="S-Point"
-                            name="points"
-                            rules={[
-                                { required: true, type: 'number', min: status.data?.exchange_options[0]?.points ?? 6 },
-                            ]}
+                <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+                    <Card className="min-w-0" title="Đổi S-Point sang tiền hoàn" loading={status.loading}>
+                        <div className="mb-3 flex flex-wrap gap-2">
+                            {status.data?.exchange_options.map((option, index) => (
+                                <Tag key={index}>
+                                    {option.points} điểm · {vnd.format(option.amount_vnd)}
+                                </Tag>
+                            ))}
+                        </div>
+                        <Form
+                            layout="vertical"
+                            onFinish={(values) => action('/spoint/exchange', values, 'Đã quy đổi S-Point vào ví.')}
                         >
-                            <InputNumber precision={0} min={status.data?.exchange_options[0]?.points ?? 6} />
-                        </Form.Item>
-                        <Button htmlType="submit" type="primary" loading={busy} disabled={!status.data}>
-                            Quy đổi
-                        </Button>
-                    </Form>
-                </Card>
-                <Card>
-                    <Tabs
-                        activeKey={tab}
-                        onChange={(key) => {
-                            setTab(key);
-                            setPage(1);
-                        }}
-                        items={[
-                            { key: 'history', label: 'Lịch sử tích điểm' },
-                            { key: 'exchanges', label: 'Lịch sử quy đổi' },
-                            { key: 'ranking', label: 'Bảng xếp hạng' },
-                        ]}
-                    />
-                    {tab === 'ranking' ? (
-                        <Table<Ranked>
-                            rowKey="id"
-                            pagination={false}
-                            dataSource={board.data ?? []}
-                            loading={board.loading}
-                            columns={[
-                                { title: 'Thành viên', dataIndex: 'name' },
-                                { title: 'Tổng S-Point', dataIndex: 'spoint_total' },
-                            ]}
-                        />
-                    ) : (
-                        <Table<Ledger>
-                            rowKey="id"
-                            loading={history.loading}
-                            dataSource={history.data?.data ?? []}
-                            scroll={{ x: 520 }}
-                            pagination={{
-                                current: page,
-                                total: history.data?.total ?? 0,
-                                pageSize: 15,
-                                showSizeChanger: false,
-                                onChange: setPage,
+                            <Form.Item
+                                label="S-Point"
+                                name="points"
+                                rules={[
+                                    {
+                                        required: true,
+                                        type: 'number',
+                                        min: status.data?.exchange_options[0]?.points ?? 6,
+                                    },
+                                ]}
+                            >
+                                <InputNumber precision={0} min={status.data?.exchange_options[0]?.points ?? 6} />
+                            </Form.Item>
+                            <Button htmlType="submit" type="primary" loading={busy} disabled={!status.data}>
+                                Quy đổi
+                            </Button>
+                        </Form>
+                    </Card>
+                    <Card className="min-w-0">
+                        <Tabs
+                            activeKey={tab}
+                            onChange={(key) => {
+                                setTab(key);
+                                setPage(1);
                             }}
-                            columns={[
-                                { title: 'Giao dịch', dataIndex: 'description' },
-                                { title: 'Điểm', dataIndex: 'points' },
-                                {
-                                    title: 'Số tiền',
-                                    render: (_, item) => (item.amount_vnd ? vnd.format(item.amount_vnd) : '—'),
-                                },
-                                { title: 'Thời gian', render: (_, item) => dateText(item.created_at) },
+                            items={[
+                                { key: 'history', label: 'Lịch sử tích điểm' },
+                                { key: 'exchanges', label: 'Lịch sử quy đổi' },
+                                { key: 'ranking', label: 'Bảng xếp hạng' },
                             ]}
                         />
-                    )}
-                    {(tab === 'ranking' ? board.error : history.error) && (
-                        <Alert type="error" title={tab === 'ranking' ? board.error : history.error} />
-                    )}
-                </Card>
+                        {tab === 'ranking' ? (
+                            <Table<Ranked>
+                                rowKey="id"
+                                pagination={false}
+                                dataSource={board.data ?? []}
+                                loading={board.loading}
+                                columns={[
+                                    { title: 'Thành viên', dataIndex: 'name' },
+                                    { title: 'Tổng S-Point', dataIndex: 'spoint_total' },
+                                ]}
+                            />
+                        ) : (
+                            <Table<Ledger>
+                                rowKey="id"
+                                loading={history.loading}
+                                dataSource={history.data?.data ?? []}
+                                scroll={{ x: 520 }}
+                                pagination={{
+                                    current: page,
+                                    total: history.data?.total ?? 0,
+                                    pageSize: 15,
+                                    showSizeChanger: false,
+                                    onChange: setPage,
+                                }}
+                                columns={[
+                                    { title: 'Giao dịch', dataIndex: 'description' },
+                                    { title: 'Điểm', dataIndex: 'points' },
+                                    {
+                                        title: 'Số tiền',
+                                        render: (_, item) => (item.amount_vnd ? vnd.format(item.amount_vnd) : '—'),
+                                    },
+                                    { title: 'Thời gian', render: (_, item) => dateText(item.created_at) },
+                                ]}
+                            />
+                        )}
+                        {(tab === 'ranking' ? board.error : history.error) && (
+                            <Alert type="error" title={tab === 'ranking' ? board.error : history.error} />
+                        )}
+                    </Card>
+                </div>
             </div>
         </PublicLayout>
     );

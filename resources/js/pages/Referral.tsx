@@ -85,7 +85,7 @@ export default function Referral({ summary, referrals, referralLink }: Props) {
         <PublicLayout>
             <Head title="Giới thiệu nhận thưởng | Saffi" />
             {holder}
-            <div className="space-y-7">
+            <div className="mx-auto min-w-0 max-w-6xl space-y-4 sm:space-y-6">
                 <section className="grid gap-6 rounded-3xl bg-gradient-to-br from-[#ee4d2d] to-orange-600 p-6 text-white sm:p-8 lg:grid-cols-2">
                     <div className="space-y-3">
                         <h1 className="text-3xl font-black sm:text-4xl">Giới Thiệu Ngay · Nhận Quà Liền Tay</h1>

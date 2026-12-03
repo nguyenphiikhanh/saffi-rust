@@ -32,7 +32,7 @@ export default function ShopeeOffers({ onSelect }: { onSelect: (link: string) =>
 
         async function load() {
             try {
-                const response = await fetch(`/uu-dai-shopee?${query}`, {
+                const response = await fetch(`/app-data/link/product/list?${query}`, {
                     signal: controller.signal,
                     headers: { Accept: 'application/json' },
                 });

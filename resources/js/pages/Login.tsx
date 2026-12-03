@@ -1,7 +1,9 @@
+import { ArrowLeftOutlined, KeyOutlined } from '@ant-design/icons';
 import { Head, useForm } from '@inertiajs/react';
 import { Alert, Input } from 'antd';
 import { useState } from 'react';
 import AuthLayout from '../layouts/AuthLayout';
+import '../../css/login.css';
 
 type Props = {
     settings: {
@@ -46,7 +48,7 @@ export default function Login({ settings, google_error, status }: Props) {
     return (
         <AuthLayout>
             <Head title={`Đăng nhập | ${settings.site_name}`} />
-            <div className="mx-auto w-full max-w-md">
+            <div className="login-page mx-auto w-full max-w-md">
                 <div className="mb-8 text-center">
                     {settings.logo_light && (
                         <img src={settings.logo_light} alt={settings.site_name} className="mx-auto mb-4 h-20 w-52 object-contain" />
@@ -60,18 +62,21 @@ export default function Login({ settings, google_error, status }: Props) {
                 </div>
 
                 <section className="rounded-2xl border border-slate-100 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900 sm:p-8">
-                    {errorMessage && (
-                        <Alert
-                            type="error"
-                            showIcon
-                            closable
-                            className="mb-6"
-                            message="Đăng nhập thất bại"
-                            description={errorMessage}
-                            onClose={() => setErrorMessage('')}
-                        />
+                    {(errorMessage || status) && (
+                        <div className="mb-6 grid gap-3">
+                            {errorMessage && (
+                                <Alert
+                                    type="error"
+                                    showIcon
+                                    closable
+                                    title="Đăng nhập thất bại"
+                                    description={errorMessage}
+                                    onClose={() => setErrorMessage('')}
+                                />
+                            )}
+                            {status && <Alert type="success" showIcon title={status} />}
+                        </div>
                     )}
-                    {status && <Alert type="success" showIcon className="mb-6" message={status} />}
 
                     {activeMode === 'google' ? (
                         <div className="space-y-4">
@@ -90,7 +95,7 @@ export default function Login({ settings, google_error, status }: Props) {
                                     onClick={() => setActiveMode('password')}
                                     className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-bold text-slate-600 transition-colors hover:border-[#ee4d2d]/30 hover:text-[#ee4d2d] dark:border-slate-700/80 dark:bg-slate-800/50 dark:text-slate-400"
                                 >
-                                    <span className="text-sm text-amber-500">⌘</span>
+                                    <KeyOutlined aria-hidden="true" className="shrink-0 text-sm text-amber-500" />
                                     <span>Sử dụng mật khẩu</span>
                                 </button>
                             </div>
@@ -107,7 +112,7 @@ export default function Login({ settings, google_error, status }: Props) {
                                 onClick={() => setActiveMode('google')}
                                 className="mb-2 inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 transition-colors hover:text-slate-800 dark:hover:text-slate-200"
                             >
-                                <span aria-hidden="true">←</span>
+                                <ArrowLeftOutlined aria-hidden="true" className="shrink-0" />
                                 <span>Quay lại</span>
                             </button>
                             <h2 className="text-lg font-black tracking-tight text-slate-800 dark:text-slate-100">

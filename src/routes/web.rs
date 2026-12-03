@@ -25,12 +25,10 @@ pub fn routes(route: &mut Router) {
     route
         .middleware(Authenticate)
         .prefix("/app-data")
-        .group(super::api::authenticated);
-
-    route.post("/chuyen-link", link::convert_web).middleware(Authenticate);
-    route
-        .get("/uu-dai-shopee", crate::http::handlers::shopee_offers::index)
-        .middleware(Authenticate);
+        .group(|route| {
+            route.post("/link/convert", link::convert_web);
+            super::api::account_routes(route);
+        });
     route.get("/huong-dan", public_pages::guide);
     route.get("/ho-tro", public_pages::support);
     route.get("/gioi-thieu", referral::show);

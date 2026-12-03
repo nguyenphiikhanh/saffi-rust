@@ -11,10 +11,10 @@
 - [x] Đăng nhập email/mật khẩu `/dang-nhap` bằng session, giới hạn thử sai và đăng xuất.
 - [x] Đăng nhập Google qua OAuth web, lưu liên kết vào `social_accounts`, kiểm tra email đã xác minh và tạo ví cho user mới.
 - [x] Điều hướng sau đăng nhập theo vai trò và kiểm thử auth.
-- [x] Bảng xếp hạng trên trang chủ React `/`, gồm tab toàn thời gian và tháng hiện tại. Đã kiểm thử route và build frontend.
-- [x] Giao diện chuyển link trên trang chủ cho Shopee, TikTok Shop và ShopeeFood, gồm nhận diện sàn, modal kết quả và sao chép. Đã kiểm thử luồng session với đối tác giả lập.
+- [x] Trang chủ thành viên React `/` theo bố cục PHP, gồm lời chào, tỷ lệ theo hạng, huy hiệu và tiến độ đơn hàng, bảng xếp hạng toàn thời gian và tháng hiện tại.
+- [x] Giao diện chuyển link ở `/hoan-tien` cho Shopee, TikTok Shop và ShopeeFood, gồm nhận diện sàn, modal kết quả và sao chép. Đã kiểm thử luồng session với đối tác giả lập.
 - [x] Hiển thị và chuyển link Lazada trong form khi cấu hình `platforms_status.lazada` được bật.
-- [x] Ưu đãi Shopee trên trang chủ, gồm tìm kiếm, tải thêm và đưa link sản phẩm vào form chuyển đổi.
+- [x] Ưu đãi Shopee ở `/hoan-tien`, gồm tìm kiếm, tải thêm và đưa link sản phẩm vào form chuyển đổi.
 - [x] Trang hướng dẫn `/huong-dan` và trang hỗ trợ `/ho-tro` trên React, Ant Design và Tailwind.
 - [x] Trang quà tặng `/qua-tang`, lịch sử và đổi S-Point, bảng xếp hạng, ưu đãi early bird.
 - [x] Trang `/gioi-thieu` dùng React, Ant Design và Tailwind, hiển thị liên kết, quy tắc và danh sách phân trang.
@@ -23,6 +23,8 @@
 - [x] Cài đặt admin gồm cấu hình chung, Shopee, TikTok, Lazada, ảnh branding và email template.
 - [x] Chuyển hướng `/r/:code` và giữ mã giới thiệu khi khách sang trang đăng nhập.
 - [x] Trang 404, manifest PWA theo bản PHP, metadata và bố cục mobile.
+- [x] Dựng lại khung thành viên theo PHP với thanh điều hướng desktop, thanh dưới và menu Thêm trên mobile, menu tài khoản và footer. Đã kiểm tra 9 trang trên Chromium ở 320, 390, 768, 1024 và 1440 px.
+- [x] Hoàn thiện header và footer theo thành phần PHP, gồm huy hiệu hạng, nhắc điểm danh, menu Thêm dạng lưới và ba khối footer. Đã kiểm tra riêng trên cả 5 chiều rộng.
 
 Đã kiểm tra bằng Chromium ở chiều rộng 390 px cho trang 404, luồng đăng nhập và đăng xuất, 5 trang thành viên và 15 trang quản trị. Đối soát đầy đủ với bản sao dữ liệu production và thử credential đối tác được theo dõi ở các mục kiểm thử bên dưới.
 
@@ -240,7 +242,13 @@ Chạy cấu hình mặc định bằng `cargo run -- db:seed`.
 
 ## Danh sách endpoint PHP
 
-Đã nối 66/66 endpoint và chạy bộ test Rust trên MariaDB cô lập. Các tích hợp đối tác được kiểm thử bằng phản hồi giả lập. Worker đồng bộ đọc queue `sync-order`.
+- [x] So sánh danh sách route chạy thực tế từ `php artisan route:list --path=api --json` với `cargo run -- route:list --json`. Cả 66 phương thức và đường dẫn `/api` đều khớp.
+- [x] Gỡ route mẫu `GET /api/version` và hai alias web `POST /chuyen-link`, `GET /uu-dai-shopee`. Hai màn hình React dùng đường dẫn nghiệp vụ `/link/convert` và `/link/product/list` qua session web hiện tại.
+- [x] Áp dụng giới hạn 60 request/phút và kiểm tra `limit` thuộc danh sách 10, 20, 50, 100 cho nhóm API đăng nhập.
+- [ ] Chuyển React sang gọi trực tiếp nhóm `/api` và gỡ nhóm session `/app-data/*`; kiểm chứng session trình duyệt, CSRF, Bearer token và webhook trước khi gỡ.
+- [ ] Đối chiếu và xử lý các route xác thực web riêng của Inertia gồm POST đăng nhập, đăng xuất, Google, quên và đặt lại mật khẩu.
+
+Các mục dưới xác nhận phương thức và đường dẫn đã đăng ký. Kiểm thử hợp đồng toàn bộ mã lỗi, dữ liệu trả về, quyền và tích hợp thật được theo dõi trong các mục API và kiểm thử phía trên.
 
 - [x] `POST /api/auth/google`
 - [x] `POST /api/auth/login`
@@ -251,7 +259,7 @@ Chạy cấu hình mặc định bằng `cargo run -- db:seed`.
 - [x] `POST /api/user/password`
 - [x] `GET /api/user/list`
 - [x] `POST /api/link/convert`
-  - TikTok (`type=2`), Shopee (`type=1`) và ShopeeFood (`type=4`) đã port; endpoint vẫn còn các nhánh chưa hoàn thiện.
+  - Shopee, TikTok, Lazada và ShopeeFood đã có handler trong cùng endpoint.
 - [x] `GET /api/link/product/list`
 - [x] `GET /api/order`
 - [x] `POST /api/order/import`

@@ -46,11 +46,11 @@ async fn admins_can_manage_commission_blacklist_and_platforms(app: Application) 
         .assert_ok()
         .assert_json_path("data.key", "platforms_status")
         .assert_json_path("data.value", platforms);
-    app.get("/")
+    app.get("/hoan-tien")
         .acting_as(&user)
         .await
         .assert_inertia()
-        .component("Home")
+        .component("Cashback")
         .equals("platforms.lazada", true);
 }
 

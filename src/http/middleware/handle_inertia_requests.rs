@@ -12,9 +12,22 @@ impl inertia::Middleware for HandleInertiaRequests {
         {
             branding["social_share_image"] = serde_json::json!(format!("{}{image}", request.origin()));
         }
+        let account = request.user::<crate::models::User>().await?;
+        let navigation_account = account.as_ref().map(|user| {
+            serde_json::json!({
+                "name": user.name, "email": user.email, "image": user.image, "rank": user.rank,
+            })
+        });
+        let show_gifts = if account.is_some() {
+            crate::http::handlers::checkin_config::is_enabled().await?
+        } else {
+            true
+        };
         Ok(props! {
             siteBranding => branding,
-            signedIn => request.user::<crate::models::User>().await?.is_some(),
+            signedIn => account.is_some(),
+            navigationAccount => navigation_account,
+            navigationGiftsEnabled => show_gifts,
             pageUrl => request.url(),
             name => laravel::config().app.name.clone(),
             status => request.session().ok().and_then(|session| session.get::<String>("status")),

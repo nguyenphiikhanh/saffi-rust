@@ -1,4 +1,8 @@
 @import 'tailwindcss';
+@import '@fontsource/roboto/300.css';
+@import '@fontsource/roboto/400.css';
+@import '@fontsource/roboto/500.css';
+@import '@fontsource/roboto/700.css';
 
 @source '../js';
 
@@ -10,4 +14,22 @@
     --font-sans: 'Roboto', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
     --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
+}
+
+@media (max-width: 768px) {
+    html:has(.member-layout) {
+        font-size: 14px;
+    }
+}
+
+@keyframes member-cashback-shake {
+    0%, 10%, 30%, 100% { transform: rotate(0); }
+    15%, 25% { transform: rotate(-10deg) scale(1.05); }
+    20% { transform: rotate(10deg) scale(1.05); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .member-cashback-icon {
+        animation: member-cashback-shake 2.5s ease-in-out infinite;
+    }
 }

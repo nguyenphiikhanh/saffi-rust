@@ -2,7 +2,7 @@ use laravel::auth::Auth;
 use laravel::inertia::{self, props};
 use laravel::prelude::*;
 
-use super::{leaderboard, link, referral};
+use super::{leaderboard, referral};
 use crate::models::User;
 
 #[laravel::query]
@@ -23,7 +23,10 @@ pub async fn show(auth: Auth<User>, Query(query): Query<HomeQuery>) -> laravel::
         "Home",
         props! {
             leaderboard => leaderboard::data(None).await?,
-            platforms => link::enabled_platforms().await?,
+            member => serde_json::json!({
+                "name": user.name, "image": user.image, "rank": user.rank,
+                "completedOrders": user.completed_orders_count,
+            }),
         },
     )
     .into_response())

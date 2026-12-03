@@ -55,7 +55,12 @@ export default function Finance({ account }: { account: { id: number } }) {
             <Head title="Tài chính & Rút tiền | Saffi" />
             {holder}
             <div className="space-y-5">
-                <h1 className="text-2xl font-black">Tài chính & Rút tiền</h1>
+                <header>
+                    <h1 className="text-xl font-black sm:text-3xl">
+                        Tài chính &amp; <span className="text-[#ee4d2d]">Rút tiền</span>
+                    </h1>
+                    <p className="mt-1 text-sm text-slate-500">Theo dõi số dư và lịch sử giao dịch của bạn.</p>
+                </header>
                 {wallet.error && <Alert type="error" title={wallet.error} />}
                 <div className="grid gap-3 sm:grid-cols-3">
                     <Card loading={wallet.loading}>
@@ -68,67 +73,72 @@ export default function Finance({ account }: { account: { id: number } }) {
                         <Statistic title="Đã rút" value={vnd.format(wallet.data?.total_paid ?? 0)} />
                     </Card>
                 </div>
-                <Card title="Yêu cầu rút tiền" loading={bank.loading}>
-                    {bank.error ? (
-                        <Alert type="error" title={bank.error} />
-                    ) : bank.data ? (
-                        <>
-                            <p className="mb-3">
-                                {bank.data.bank_name} · {bank.data.account_no} · {bank.data.account_name}
-                            </p>
-                            <Form form={form} layout="vertical" onFinish={withdraw}>
-                                <Form.Item
-                                    label="Số tiền rút (VNĐ)"
-                                    name="amount"
-                                    rules={[{ required: true, type: 'number', min: 10000 }]}
-                                >
-                                    <InputNumber min={10000} precision={0} className="w-full sm:w-64" />
-                                </Form.Item>
-                                <Button type="primary" htmlType="submit" loading={submitting}>
-                                    Gửi yêu cầu
-                                </Button>
-                            </Form>
-                        </>
-                    ) : (
-                        <Alert
-                            type="info"
-                            title="Bạn cần thêm tài khoản ngân hàng trước khi rút tiền."
-                            action={<Link href="/ho-so">Đến hồ sơ</Link>}
+                <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+                    <Card className="min-w-0" title="Yêu cầu rút tiền" loading={bank.loading}>
+                        {bank.error ? (
+                            <Alert type="error" title={bank.error} />
+                        ) : bank.data ? (
+                            <>
+                                <p className="mb-3">
+                                    {bank.data.bank_name} · {bank.data.account_no} · {bank.data.account_name}
+                                </p>
+                                <Form form={form} layout="vertical" onFinish={withdraw}>
+                                    <Form.Item
+                                        label="Số tiền rút (VNĐ)"
+                                        name="amount"
+                                        rules={[{ required: true, type: 'number', min: 10000 }]}
+                                    >
+                                        <InputNumber min={10000} precision={0} className="w-full max-w-full" />
+                                    </Form.Item>
+                                    <Button type="primary" htmlType="submit" loading={submitting}>
+                                        Gửi yêu cầu
+                                    </Button>
+                                </Form>
+                            </>
+                        ) : (
+                            <Alert
+                                type="info"
+                                title="Bạn cần thêm tài khoản ngân hàng trước khi rút tiền."
+                                action={<Link href="/ho-so">Đến hồ sơ</Link>}
+                            />
+                        )}
+                    </Card>
+                    <Card className="min-w-0" title="Lịch sử giao dịch">
+                        {ledger.error && <Alert type="error" title={ledger.error} />}
+                        <Table<Transaction>
+                            rowKey="id"
+                            dataSource={ledger.data?.data ?? []}
+                            loading={ledger.loading}
+                            scroll={{ x: 640 }}
+                            pagination={{
+                                current: page,
+                                total: ledger.data?.total ?? 0,
+                                pageSize: 10,
+                                showSizeChanger: false,
+                                onChange: setPage,
+                            }}
+                            columns={[
+                                {
+                                    title: 'Giao dịch',
+                                    render: (_, row) => row.description || row.reference_id || row.type,
+                                },
+                                { title: 'Số tiền', render: (_, row) => vnd.format(row.amount) },
+                                { title: 'Thời gian', render: (_, row) => dateText(row.created_at) },
+                                {
+                                    title: 'Trạng thái',
+                                    render: (_, row) => (
+                                        <>
+                                            <Tag color={states[row.status]?.color}>
+                                                {states[row.status]?.label ?? row.status}
+                                            </Tag>
+                                            {row.reject_reason && <div>{row.reject_reason}</div>}
+                                        </>
+                                    ),
+                                },
+                            ]}
                         />
-                    )}
-                </Card>
-                <Card title="Lịch sử giao dịch">
-                    {ledger.error && <Alert type="error" title={ledger.error} />}
-                    <Table<Transaction>
-                        rowKey="id"
-                        dataSource={ledger.data?.data ?? []}
-                        loading={ledger.loading}
-                        scroll={{ x: 640 }}
-                        pagination={{
-                            current: page,
-                            total: ledger.data?.total ?? 0,
-                            pageSize: 10,
-                            showSizeChanger: false,
-                            onChange: setPage,
-                        }}
-                        columns={[
-                            { title: 'Giao dịch', render: (_, row) => row.description || row.reference_id || row.type },
-                            { title: 'Số tiền', render: (_, row) => vnd.format(row.amount) },
-                            { title: 'Thời gian', render: (_, row) => dateText(row.created_at) },
-                            {
-                                title: 'Trạng thái',
-                                render: (_, row) => (
-                                    <>
-                                        <Tag color={states[row.status]?.color}>
-                                            {states[row.status]?.label ?? row.status}
-                                        </Tag>
-                                        {row.reject_reason && <div>{row.reject_reason}</div>}
-                                    </>
-                                ),
-                            },
-                        ]}
-                    />
-                </Card>
+                    </Card>
+                </div>
             </div>
         </PublicLayout>
     );
