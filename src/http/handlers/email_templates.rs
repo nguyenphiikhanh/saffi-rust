@@ -143,7 +143,7 @@ pub async fn reset(admin: Authenticated<User>, request: Request) -> laravel::Res
     ensure_admin(&admin)?;
     let key = key(&request)?;
     required_template(key).await?;
-    crate::seeders::email_templates().await?;
+    crate::seeders::reset_email_template(key).await?;
     Ok(response(
         required_template(key).await?,
         "Khôi phục email template về mặc định thành công",

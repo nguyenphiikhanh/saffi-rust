@@ -87,6 +87,66 @@ async fn admins_can_update_site_settings_without_changing_branding_assets(app: A
     app.put(url).token(&token).json(invalid).await.assert_status(422);
 }
 
+#[laravel::test]
+async fn admin_user_list_combines_referral_filter_with_sorting(app: Application) {
+    let (owner, token, regular) = setup(&app).await;
+    let mut older = User::factory().create().await.unwrap();
+    let mut newer = User::factory().create().await.unwrap();
+    let mut blank = User::factory().create().await.unwrap();
+    let old_time: Timestamp = "2026-01-01T00:00:00Z".parse().unwrap();
+    let new_time: Timestamp = "2026-02-01T00:00:00Z".parse().unwrap();
+    update!(older {
+        referred_by: Some(owner.referral_code.clone()),
+        created_at: old_time
+    })
+    .await
+    .unwrap();
+    update!(newer {
+        referred_by: Some(owner.referral_code.clone()),
+        created_at: new_time
+    })
+    .await
+    .unwrap();
+    update!(blank {
+        referred_by: Some(String::new())
+    })
+    .await
+    .unwrap();
+    create!(Wallet {
+        user_id: older.id,
+        available_balance: 30000
+    })
+    .await
+    .unwrap();
+    create!(Wallet {
+        user_id: newer.id,
+        available_balance: 10000
+    })
+    .await
+    .unwrap();
+
+    app.get("/api/user/list?referred=true")
+        .token(&regular)
+        .await
+        .assert_forbidden();
+    for (sort, first, second) in [
+        ("newest", newer.id, older.id),
+        ("oldest", older.id, newer.id),
+        ("balance", older.id, newer.id),
+        ("balance_asc", newer.id, older.id),
+    ] {
+        app.get(&format!("/api/user/list?referred=true&sort={sort}"))
+            .token(&token)
+            .await
+            .assert_ok()
+            .assert_json_path("data.total", 2)
+            .assert_json_path("data.data.0.id", first)
+            .assert_json_path("data.data.1.id", second)
+            .assert_json_path("data.data.0.referrer.name", &owner.name)
+            .assert_json_path("data.data.0.referrer.email", &owner.email);
+    }
+}
+
 async fn setup(app: &Application) -> (User, String, String) {
     let user = User::factory().create().await.unwrap();
     let mut admin = User::factory().create().await.unwrap();

@@ -84,6 +84,12 @@ async fn login_and_admin_navigation_follow_the_users_role(app: Application) {
             .component("Admin")
             .equals("section", path);
     }
+    app.get("/app-data/site-settings")
+        .acting_as(&admin)
+        .await
+        .assert_ok()
+        .assert_json_path("success", true)
+        .assert_json_path("data.site_name", "Saffi");
     app.get("/app-data/admin/system-config")
         .acting_as(&user)
         .await

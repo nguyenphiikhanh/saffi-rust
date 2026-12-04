@@ -1,485 +1,587 @@
-import { Alert, Button, Card, Form, Input, InputNumber, Modal, Popconfirm, Select, Switch, message } from 'antd';
-import { useState } from 'react';
+import { PictureOutlined, UploadOutlined } from '@ant-design/icons';
+import { Alert, Button, Form, Input, InputNumber, Spin, Switch, message } from 'antd';
+import { router } from '@inertiajs/react';
+import { useRef, useState, type ReactNode } from 'react';
 import { errorText, sessionApi } from '../lib/sessionApi';
 import useApi from '../lib/useApi';
 
 const root = '/admin/system-config';
+const panel = 'rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-900';
+const title = 'text-sm font-black text-slate-900 dark:text-white';
+const note = 'mt-1 text-xs leading-5 text-slate-500 dark:text-slate-400';
 const names = { shopee: 'Shopee', tiktok: 'TikTok Shop', lazada: 'Lazada', shopeefood: 'ShopeeFood' };
 type Platform = 'shopee' | 'tiktok' | 'lazada';
+type PlatformStatus = Record<keyof typeof names, boolean>;
+type PlatformConfig = { value: string } | null;
 type Rates = {
     rank_rates: { silver: number; gold: number; obsidian: number };
     sale_day_bonus: number;
     service_fee: number;
     tax: number;
 };
-type Settings = {
-    contact_zalo: string;
-    contact_email: string;
-    site_name: string;
-    seo_description: string;
-    logo_light: string;
-    favicon: string;
-    social_share_image: string;
-    loading_image: string;
-};
-const assets = {
-    logo_light: 'Logo',
-    favicon: 'Favicon',
-    social_share_image: 'Ảnh chia sẻ',
-    loading_image: 'Ảnh đang tải',
-} as const;
+type Commission = Record<Platform, Rates>;
+type TextSettings = { contact_zalo: string; contact_email: string; site_name: string; seo_description: string };
+const assets = [
+    { key: 'logo_light', label: 'Logo Website', size: '600 × 200 px (3:1) hoặc 512 × 512 px (1:1)' },
+    { key: 'favicon', label: 'Favicon Website', size: '512 × 512 px (1:1)' },
+    { key: 'social_share_image', label: 'Ảnh Share MXH (SEO)', size: '1200 × 630 px' },
+    { key: 'loading_image', label: 'Ảnh Loading', size: '512 × 512 px (PNG/WEBP nền trong suốt)' },
+] as const;
+type Asset = (typeof assets)[number]['key'];
+type SiteSettings = TextSettings & Record<Asset, string>;
 
-function useSave() {
-    const [notice, holder] = message.useMessage();
-    const [busy, setBusy] = useState(false);
-
-    async function save<T>(path: string, method: string, body?: unknown, done?: (value: T) => void) {
-        setBusy(true);
-        try {
-            const result = await sessionApi<T>(path, method, body);
-            done?.(result);
-            void notice.success('Thao tác thành công.');
-        } catch (error) {
-            void notice.error(errorText(error));
-        } finally {
-            setBusy(false);
-        }
-    }
-    return { save, busy, holder };
+function SettingsHeader({
+    heading,
+    description,
+    children,
+}: {
+    heading: string;
+    description: string;
+    children: ReactNode;
+}) {
+    return (
+        <header className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+                <h2 className="text-base font-black text-slate-900 dark:text-white">{heading}</h2>
+                <p className={note}>{description}</p>
+            </div>
+            {children}
+        </header>
+    );
 }
 
 export function GeneralSettings() {
-    const site = useApi<Settings>('/site-settings');
-    const system = useApi<{ value: string } | null>(root);
-    const { save, busy, holder } = useSave();
-    let platforms: Record<string, boolean> = { shopee: true, tiktok: false, lazada: false, shopeefood: false };
-    try {
-        if (system.data?.value) platforms = JSON.parse(system.data.value);
-    } catch {
-        /* Keep defaults. */
+    const site = useApi<SiteSettings>('/site-settings');
+    return site.loading ? (
+        <Spin />
+    ) : site.error ? (
+        <Alert type="error" showIcon title={site.error} />
+    ) : (
+        site.data && <GeneralForm initial={site.data} />
+    );
+}
+
+function GeneralForm({ initial }: { initial: SiteSettings }) {
+    const [settings, setSettings] = useState(initial);
+    const [uploading, setUploading] = useState<Asset>();
+    const [saving, setSaving] = useState(false);
+    const [form] = Form.useForm<TextSettings>();
+    const [notice, holder] = message.useMessage();
+    const operation = useRef(false);
+
+    async function save(values: TextSettings) {
+        if (operation.current) return;
+        operation.current = true;
+        setSaving(true);
+        try {
+            const data = await sessionApi<SiteSettings>(`${root}/site-settings`, 'PUT', values);
+            setSettings(data);
+            form.setFieldsValue(data);
+            router.reload({ only: ['siteBranding'] });
+            void notice.success('Lưu cấu hình thành công!');
+        } catch (error) {
+            void notice.error(errorText(error));
+        } finally {
+            operation.current = false;
+            setSaving(false);
+        }
+    }
+
+    async function upload(key: Asset, file: File) {
+        if (operation.current) return;
+        if (!/\.(jpe?g|png|gif|webp)$/i.test(file.name) || file.size > 5 * 1024 * 1024) {
+            void notice.error('Chọn ảnh JPG, PNG, WEBP hoặc GIF không vượt quá 5 MB.');
+            return;
+        }
+        operation.current = true;
+        setUploading(key);
+        try {
+            const body = new FormData();
+            body.set('image', file);
+            const data = await sessionApi<SiteSettings>(`${root}/site-settings/assets/${key}`, 'POST', body);
+            setSettings(data);
+            router.reload({ only: ['siteBranding'] });
+            void notice.success('Đã cập nhật hình ảnh.');
+        } catch (error) {
+            void notice.error(errorText(error));
+        } finally {
+            operation.current = false;
+            setUploading(undefined);
+        }
     }
 
     return (
-        <div className="space-y-4">
+        <section>
             {holder}
-            <Card title="Trạng thái các sàn" loading={system.loading}>
-                {system.error && <Alert type="error" title={system.error} />}
-                {!system.error && (
-                    <Form
-                        layout="vertical"
-                        initialValues={platforms}
-                        onFinish={(data) => save(root, 'POST', { platforms: JSON.stringify(data) }, system.reload)}
-                    >
-                        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-                            {Object.entries(names).map(([key, label]) => (
-                                <Form.Item key={key} label={label} name={key} valuePropName="checked">
-                                    <Switch />
-                                </Form.Item>
-                            ))}
-                        </div>
-                        <Button type="primary" htmlType="submit" loading={busy}>
-                            Lưu trạng thái
-                        </Button>
-                    </Form>
-                )}
-            </Card>
-            <Card title="Thông tin liên hệ & SEO" loading={site.loading}>
-                {site.error && <Alert type="error" title={site.error} />}
-                {site.data && (
-                    <Form
-                        layout="vertical"
-                        initialValues={site.data}
-                        onFinish={(data) => save(`${root}/site-settings`, 'PUT', data, site.reload)}
-                    >
-                        <Form.Item name="site_name" label="Tên website" rules={[{ required: true, max: 100 }]}>
-                            <Input />
-                        </Form.Item>
-                        <Form.Item name="contact_zalo" label="Liên hệ Zalo" rules={[{ required: true, type: 'url' }]}>
-                            <Input type="url" />
+            <SettingsHeader
+                heading="Cấu hình chung"
+                description="Quản lý thông tin liên hệ và nội dung nhận diện website."
+            >
+                <Button
+                    type="primary"
+                    className="self-start font-bold"
+                    form="site-settings"
+                    htmlType="submit"
+                    loading={saving}
+                    disabled={Boolean(uploading)}
+                >
+                    Lưu cấu hình
+                </Button>
+            </SettingsHeader>
+            <Form
+                id="site-settings"
+                layout="vertical"
+                initialValues={initial}
+                form={form}
+                onFinish={(values) => void save(values)}
+                disabled={saving}
+                className="flex flex-col gap-5"
+            >
+                <section className={panel}>
+                    <h3 className={title}>Cấu hình liên hệ</h3>
+                    <p className={note}>Các kênh hỗ trợ được hiển thị trên website và trong email hệ thống.</p>
+                    <div className="mt-5 grid gap-4 xl:grid-cols-2">
+                        <Form.Item
+                            name="contact_zalo"
+                            label="Zalo"
+                            className="mb-0!"
+                            rules={[{ required: true, type: 'url', max: 2048 }]}
+                        >
+                            <Input placeholder="https://zalo.me/..." />
                         </Form.Item>
                         <Form.Item
                             name="contact_email"
-                            label="Email hỗ trợ"
-                            rules={[{ required: true, type: 'email' }]}
+                            label="Email"
+                            className="mb-0!"
+                            rules={[{ required: true, type: 'email', max: 255 }]}
                         >
-                            <Input type="email" />
+                            <Input type="email" placeholder="support@example.com" />
                         </Form.Item>
-                        <Form.Item name="seo_description" label="Mô tả SEO" rules={[{ required: true, max: 320 }]}>
-                            <Input.TextArea maxLength={320} />
-                        </Form.Item>
-                        <Button htmlType="submit" type="primary" loading={busy}>
-                            Lưu thông tin
-                        </Button>
-                    </Form>
-                )}
-            </Card>
-            <Card title="Hình ảnh thương hiệu" loading={site.loading}>
-                <div className="grid gap-4 sm:grid-cols-2">
-                    {(Object.keys(assets) as (keyof typeof assets)[]).map((key) => (
-                        <label className="space-y-2 rounded-xl border border-slate-200 p-3" key={key}>
-                            <span className="block font-medium">{assets[key]}</span>
-                            {site.data?.[key] && (
-                                <img
-                                    className="h-14 max-w-full object-contain"
-                                    alt={assets[key]}
-                                    src={site.data[key]}
-                                />
-                            )}
-                            <input
-                                type="file"
-                                accept="image/png,image/jpeg,image/gif,image/webp"
-                                disabled={busy}
-                                onChange={(event) => {
-                                    const file = event.target.files?.[0];
-                                    if (!file) return;
-                                    const data = new FormData();
-                                    data.set('image', file);
-                                    void save(`${root}/site-settings/assets/${key}`, 'POST', data, site.reload);
-                                    event.target.value = '';
-                                }}
-                            />
-                        </label>
+                    </div>
+                </section>
+                <section className={panel}>
+                    <h3 className={title}>Cấu hình trang</h3>
+                    <p className={note}>Tên hiển thị và mô tả được sử dụng cho tiêu đề, SEO và chia sẻ mạng xã hội.</p>
+                    <Form.Item
+                        className="mt-5!"
+                        name="site_name"
+                        label="Tên Website"
+                        rules={[{ required: true, max: 100 }]}
+                    >
+                        <Input placeholder="Tên website" maxLength={100} showCount />
+                    </Form.Item>
+                    <Form.Item
+                        className="mb-0!"
+                        name="seo_description"
+                        label="Mô tả Website (SEO Meta)"
+                        rules={[{ required: true, max: 320 }]}
+                    >
+                        <Input.TextArea
+                            placeholder="Mô tả ngắn gọn nội dung website"
+                            rows={4}
+                            maxLength={320}
+                            showCount
+                        />
+                    </Form.Item>
+                </section>
+            </Form>
+            <section className={`mt-5 ${panel}`}>
+                <h3
+                    className={`mb-5 flex items-center gap-2 border-b border-slate-100 pb-4 uppercase dark:border-slate-800 ${title}`}
+                >
+                    <PictureOutlined className="text-[#ee4d2d]" /> Hình ảnh &amp; nhận diện thương hiệu
+                </h3>
+                <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4">
+                    {assets.map((asset) => (
+                        <BrandAsset
+                            key={asset.key}
+                            asset={asset}
+                            url={settings[asset.key]}
+                            loading={uploading === asset.key}
+                            disabled={saving || Boolean(uploading)}
+                            onUpload={(file) => void upload(asset.key, file)}
+                        />
                     ))}
                 </div>
-            </Card>
+                <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
+                    Ảnh mới sẽ thay thế ảnh đã tải lên trước đó của cùng loại. Hỗ trợ JPG, PNG, WEBP, GIF. Tối đa 5 MB.
+                </div>
+            </section>
+        </section>
+    );
+}
+
+function BrandAsset({
+    asset,
+    url,
+    loading,
+    disabled,
+    onUpload,
+}: {
+    asset: (typeof assets)[number];
+    url: string;
+    loading: boolean;
+    disabled: boolean;
+    onUpload: (file: File) => void;
+}) {
+    const input = useRef<HTMLInputElement>(null);
+    return (
+        <div className="flex min-w-0 flex-col rounded-2xl border border-slate-200 bg-slate-50/40 p-4 dark:border-slate-700 dark:bg-slate-950/30">
+            <h4 className="mb-3 text-xs font-black text-slate-800 uppercase dark:text-slate-100">{asset.label}</h4>
+            <p className="mb-3 text-[11px] text-slate-500">
+                Kích thước đề xuất: <strong>{asset.size}</strong>
+            </p>
+            <div className="mt-auto flex h-28 items-center justify-center overflow-hidden rounded-xl border border-dashed border-slate-300 bg-white p-3 dark:border-slate-600 dark:bg-slate-800">
+                {url && (
+                    <img
+                        src={url}
+                        alt={asset.label}
+                        className={`size-full ${asset.key === 'social_share_image' ? 'object-cover' : 'object-contain'}`}
+                    />
+                )}
+            </div>
+            <input
+                ref={input}
+                type="file"
+                hidden
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                onChange={(event) => {
+                    const file = event.currentTarget.files?.[0];
+                    event.currentTarget.value = '';
+                    if (file) onUpload(file);
+                }}
+            />
+            <Button
+                block
+                loading={loading}
+                disabled={disabled}
+                icon={<UploadOutlined />}
+                className="mt-3 font-bold"
+                aria-label={`Tải ảnh lên: ${asset.label}`}
+                onClick={() => input.current?.click()}
+            >
+                Tải ảnh lên
+            </Button>
         </div>
     );
+}
+
+function decodePlatforms(config: PlatformConfig): PlatformStatus {
+    if (!config) return { shopee: true, tiktok: true, lazada: false, shopeefood: true };
+    const data = JSON.parse(config.value) as Partial<PlatformStatus>;
+    return {
+        shopee: data.shopee === true,
+        tiktok: data.tiktok === true,
+        lazada: data.lazada === true,
+        shopeefood: data.shopeefood === true,
+    };
 }
 
 export function PlatformSettings({ platform }: { platform: Platform }) {
-    const config = useApi<Record<Platform, Rates>>(`${root}/commission`);
-    const cookie = useApi<{
-        shopee_cookies: string;
-        shopee_blacklist_cookies: string;
-        telegram_notify_on_expired: boolean;
-    }>(platform === 'shopee' ? `${root}/shopee_cookie` : null);
-    const { save, busy, holder } = useSave();
+    const status = useApi<PlatformConfig>(root);
+    const commission = useApi<Commission>(`${root}/commission`);
+    const error = status.error || commission.error;
+    const shopee = platform === 'shopee';
+    let initial: PlatformStatus | undefined;
+    try {
+        if (status.data !== undefined) initial = decodePlatforms(status.data);
+    } catch {
+        return <Alert type="error" showIcon title="Không thể đọc trạng thái các nền tảng." />;
+    }
+
     return (
-        <div className="space-y-4">
+        <section className="flex flex-col gap-5">
+            {error ? (
+                <Alert type="error" showIcon title={error} />
+            ) : initial && commission.data ? (
+                <PlatformForm platform={platform} initial={initial} rates={commission.data[platform]} />
+            ) : (
+                <Spin />
+            )}
+            {shopee && <ShopeeCookieSettings />}
+        </section>
+    );
+}
+
+function PlatformForm({ platform, initial, rates }: { platform: Platform; initial: PlatformStatus; rates: Rates }) {
+    const [status, setStatus] = useState(initial);
+    const [saving, setSaving] = useState(false);
+    const [form] = Form.useForm<Rates>();
+    const [notice, holder] = message.useMessage();
+    const shopee = platform === 'shopee';
+    const activePlatforms = shopee ? (['shopee', 'shopeefood'] as const) : [platform];
+
+    async function save(values: Rates) {
+        if (saving) return;
+        setSaving(true);
+        let ratesSaved = false;
+        try {
+            const [latestCommission, latestStatus] = await Promise.all([
+                sessionApi<Commission>(`${root}/commission`),
+                sessionApi<PlatformConfig>(root),
+            ]);
+            const platforms = { ...decodePlatforms(latestStatus) };
+            for (const key of activePlatforms) platforms[key] = status[key];
+
+            const saved = await sessionApi<Commission>(`${root}/commission`, 'PUT', {
+                settings: { ...latestCommission, [platform]: values },
+            });
+            ratesSaved = true;
+            form.setFieldsValue(saved[platform]);
+            await sessionApi(root, 'POST', { platforms: JSON.stringify(platforms) });
+            setStatus(platforms);
+            void notice.success(`Lưu cấu hình ${names[platform]} thành công!`);
+        } catch (error) {
+            void notice.error(
+                ratesSaved ? `Đã lưu tỷ lệ hoàn tiền. Lưu trạng thái thất bại: ${errorText(error)}` : errorText(error),
+            );
+        } finally {
+            setSaving(false);
+        }
+    }
+
+    return (
+        <div>
             {holder}
-            <Card title={`Cấu hình hoàn tiền ${names[platform]}`} loading={config.loading}>
-                {config.error && <Alert type="error" title={config.error} />}
-                {config.data && (
-                    <Form<Rates>
-                        layout="vertical"
-                        initialValues={config.data[platform]}
-                        onFinish={(data) =>
-                            save(
-                                `${root}/commission`,
-                                'PUT',
-                                { settings: { ...config.data, [platform]: data } },
-                                config.reload,
-                            )
-                        }
+            <SettingsHeader
+                heading={`Cấu hình hoàn tiền ${names[platform]}`}
+                description={
+                    shopee
+                        ? 'Quản lý trạng thái và cookie vận hành Shopee.'
+                        : `Quản lý trạng thái vận hành tính năng hoàn tiền ${names[platform]}.`
+                }
+            >
+                <Button
+                    type="primary"
+                    htmlType="submit"
+                    form="platform-settings"
+                    className="self-start font-bold"
+                    loading={saving}
+                >
+                    {shopee ? 'Lưu trạng thái' : 'Lưu cấu hình'}
+                </Button>
+            </SettingsHeader>
+            <Form
+                id="platform-settings"
+                layout="vertical"
+                form={form}
+                initialValues={rates}
+                disabled={saving}
+                onFinish={(values) => void save(values)}
+                className="flex flex-col gap-5"
+            >
+                {activePlatforms.map((key) => (
+                    <div
+                        key={key}
+                        className={`${panel} flex flex-col justify-between gap-4 sm:flex-row sm:items-center`}
                     >
-                        <div className="grid gap-3 sm:grid-cols-3">
-                            {(['silver', 'gold', 'obsidian'] as const).map((rank) => (
-                                <Form.Item
-                                    key={rank}
-                                    name={['rank_rates', rank]}
-                                    label={`${rank} (%)`}
-                                    rules={[{ required: true }]}
-                                >
-                                    <InputNumber min={0} max={100} />
-                                </Form.Item>
-                            ))}
-                            {(
-                                [
-                                    ['sale_day_bonus', 'Thưởng ngày sale'],
-                                    ['service_fee', 'Phí dịch vụ'],
-                                    ['tax', 'Thuế'],
-                                ] as const
-                            ).map(([field, label]) => (
-                                <Form.Item key={field} name={field} label={`${label} (%)`} rules={[{ required: true }]}>
-                                    <InputNumber min={0} max={100} />
-                                </Form.Item>
-                            ))}
+                        <div className="flex items-center gap-4">
+                            <div className="grid size-12 shrink-0 place-items-center rounded-2xl bg-orange-50 dark:bg-orange-500/10">
+                                <img src={`/icon/${key}.webp`} alt="" className="size-7 object-contain" />
+                            </div>
+                            <div>
+                                <h3 className={title}>Hoàn tiền {names[key]}</h3>
+                                <p className={note}>
+                                    {shopee
+                                        ? `Cho phép người dùng sử dụng tính năng hoàn tiền ${names[key]}.`
+                                        : `Cho phép người dùng tạo liên kết và theo dõi hoàn tiền ${names[key]}.`}
+                                </p>
+                            </div>
                         </div>
-                        <Button type="primary" htmlType="submit" loading={busy}>
-                            Lưu tỷ lệ
-                        </Button>
-                    </Form>
-                )}
-            </Card>
-            {platform === 'shopee' && cookie.error && <Alert type="error" showIcon title={cookie.error} />}
-            {platform === 'shopee' && (
-                <Card loading={cookie.loading}>
-                    <div className="flex items-center justify-between gap-4">
-                        <div>
-                            <h3 className="text-sm font-black">🤖 Gửi thông báo bot Telegram khi hết hạn Cookie</h3>
-                            <p className="mt-1 text-xs leading-5 text-slate-500">
-                                Gửi một cảnh báo khi Shopee Cookie hết hạn hoặc không dùng được lúc chuyển đổi hoặc thay
-                                link.
-                            </p>
+                        <div className="flex shrink-0 items-center gap-3 self-end sm:self-auto">
+                            <span className="text-xs font-bold text-slate-500">
+                                {status[key] ? 'Đang hoạt động' : 'Đang tắt'}
+                            </span>
+                            <Switch
+                                aria-label={`Hoàn tiền ${names[key]}`}
+                                checked={status[key]}
+                                onChange={(checked) => setStatus({ ...status, [key]: checked })}
+                            />
                         </div>
-                        <Switch
-                            aria-label="Gửi thông báo bot Telegram khi hết hạn Cookie"
-                            checked={cookie.data?.telegram_notify_on_expired ?? false}
-                            disabled={!cookie.data || busy}
-                            loading={busy}
-                            onChange={(enabled) =>
-                                void save(
-                                    `${root}/shopee_cookie`,
-                                    'PUT',
-                                    { telegram_notify_on_expired: enabled },
-                                    cookie.reload,
-                                )
-                            }
-                        />
                     </div>
-                </Card>
-            )}
-            {cookie.data && (
-                <>
-                    <ShopeeCookieCard
-                        title="Shopee Cookie"
-                        description="Cookie của tài khoản Shopee dùng cho tác vụ tự động."
-                        status={cookie.data.shopee_cookies}
-                        busy={busy}
-                        onSave={(value, done) =>
-                            void save(
-                                `${root}/shopee_cookie`,
-                                'PUT',
-                                { shopee_cookies: value, blacklist: false },
-                                () => {
-                                    done();
-                                    cookie.reload();
-                                },
-                            )
-                        }
-                    />
-                    <ShopeeCookieCard
-                        title="Shopee Blacklist Cookie"
-                        description="Cookie dùng cho người dùng bị ghim hủy hoa hồng."
-                        status={cookie.data.shopee_blacklist_cookies}
-                        busy={busy}
-                        onSave={(value, done) =>
-                            void save(
-                                `${root}/shopee_cookie`,
-                                'PUT',
-                                { shopee_cookies: value, blacklist: true },
-                                () => {
-                                    done();
-                                    cookie.reload();
-                                },
-                            )
-                        }
-                    />
-                </>
-            )}
+                ))}
+                <section className={panel}>
+                    <h3 className={title}>{shopee ? 'Tỷ lệ hoàn tiền Shopee & ShopeeFood' : 'Tỷ lệ hoàn tiền'}</h3>
+                    <p className={note}>
+                        {shopee
+                            ? 'ShopeeFood sử dụng chung tỷ lệ hạng, ưu đãi ngày sale, phí dịch vụ và thuế với Shopee.'
+                            : 'Thiết lập tỷ lệ chia hoa hồng, ưu đãi ngày sale và các khoản khấu trừ trên hoa hồng của người dùng.'}
+                    </p>
+                    <div className="mt-5 grid gap-4 sm:grid-cols-3">
+                        {(
+                            [
+                                [['rank_rates', 'silver'], 'Hạng Bạc (%)'],
+                                [['rank_rates', 'gold'], 'Hạng Vàng (%)'],
+                                [['rank_rates', 'obsidian'], 'Hạng Tinh Hoa (%)'],
+                                ['sale_day_bonus', 'Hoa hồng thêm ngày sale (%)'],
+                                ['service_fee', 'Phí dịch vụ (%)'],
+                                ['tax', 'Thuế (%)'],
+                            ] as [string | string[], string][]
+                        ).map(([name, label]) => (
+                            <Form.Item
+                                key={String(name)}
+                                name={name}
+                                label={label}
+                                className="mb-0!"
+                                rules={[
+                                    {
+                                        required: true,
+                                        type: 'number',
+                                        min: 0,
+                                        max: 100,
+                                        message: 'Nhập tỷ lệ từ 0 đến 100.',
+                                    },
+                                ]}
+                            >
+                                <InputNumber min={0} max={100} precision={2} className="w-full!" />
+                            </Form.Item>
+                        ))}
+                    </div>
+                </section>
+            </Form>
         </div>
     );
 }
 
-function ShopeeCookieCard({
-    title,
+type Cookies = { shopee_cookies: string; shopee_blacklist_cookies: string; telegram_notify_on_expired: boolean };
+
+function ShopeeCookieSettings() {
+    const endpoint = `${root}/shopee_cookie`;
+    const cookie = useApi<Cookies>(endpoint);
+    const [saving, setSaving] = useState<'regular' | 'blacklist' | 'telegram'>();
+    const [notice, holder] = message.useMessage();
+    async function save(kind: NonNullable<typeof saving>, body: unknown, done?: () => void) {
+        if (saving) return;
+        setSaving(kind);
+        try {
+            await sessionApi(endpoint, 'PUT', body);
+            done?.();
+            cookie.reload();
+            void notice.success(
+                kind === 'telegram' ? 'Đã lưu cấu hình thông báo Telegram.' : 'Cập nhật cookie thành công!',
+            );
+        } catch (error) {
+            void notice.error(errorText(error));
+        } finally {
+            setSaving(undefined);
+        }
+    }
+    return (
+        <>
+            {holder}
+            {cookie.error && <Alert type="error" showIcon title={cookie.error} />}
+            <section className={`${panel} flex items-center justify-between gap-4`}>
+                <div>
+                    <h3 className={title}>🤖 Gửi thông báo bot Telegram khi hết hạn Cookie</h3>
+                    <p className={note}>
+                        Gửi cảnh báo khi Shopee Cookie hết hạn hoặc không dùng được lúc chuyển link, lấy đơn hàng hoặc
+                        thay link hàng loạt.
+                    </p>
+                </div>
+                <Switch
+                    aria-label="Gửi thông báo bot Telegram khi hết hạn Cookie"
+                    loading={saving === 'telegram'}
+                    checked={cookie.data?.telegram_notify_on_expired ?? false}
+                    disabled={!cookie.data || Boolean(saving)}
+                    onChange={(enabled) => void save('telegram', { telegram_notify_on_expired: enabled })}
+                />
+            </section>
+            {(['regular', 'blacklist'] as const).map((kind) => (
+                <CookieCard
+                    key={kind}
+                    heading={kind === 'regular' ? 'Shopee Cookie' : 'Shopee Blacklist Cookie'}
+                    description={
+                        kind === 'regular'
+                            ? 'Cookie của tài khoản Shopee dùng cho tác vụ tự động.'
+                            : 'Cookie dùng cho người dùng bị ghim hủy hoa hồng.'
+                    }
+                    status={
+                        (kind === 'regular' ? cookie.data?.shopee_cookies : cookie.data?.shopee_blacklist_cookies) ||
+                        (cookie.loading ? 'Đang kiểm tra...' : 'Không thể tải trạng thái cookie.')
+                    }
+                    busy={saving === kind}
+                    disabled={Boolean(saving)}
+                    onSave={(value, done) =>
+                        void save(kind, { shopee_cookies: value, blacklist: kind === 'blacklist' }, done)
+                    }
+                />
+            ))}
+        </>
+    );
+}
+
+function CookieCard({
+    heading,
     description,
     status,
     busy,
+    disabled,
     onSave,
 }: {
-    title: string;
+    heading: string;
     description: string;
     status: string;
     busy: boolean;
+    disabled: boolean;
     onSave: (value: string, done: () => void) => void;
 }) {
     const [editing, setEditing] = useState(false);
     const [value, setValue] = useState('');
-    const warning = /expired|not set/i.test(status);
-    const label = /expired/i.test(status)
+    const remaining = status.match(/Remaining (\d+) day/i)?.[1];
+    const summary = /expired/i.test(status)
         ? 'Cookie đã hết hạn. Vui lòng cập nhật cookie mới.'
         : /not set/i.test(status)
           ? 'Cookie chưa được cấu hình.'
-          : status;
-
+          : remaining
+            ? `Cookie còn hiệu lực ${remaining} ngày.`
+            : status;
     function close() {
         setValue('');
         setEditing(false);
     }
-
     return (
-        <Card>
+        <section className={panel}>
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                    <h3 className="text-sm font-extrabold">{title}</h3>
-                    <p className="mt-1 text-xs text-slate-500">{description}</p>
+                    <h3 className={title}>{heading}</h3>
+                    <p className={note}>{description}</p>
                 </div>
                 {!editing && (
-                    <Button type="primary" size="small" onClick={() => setEditing(true)}>
+                    <Button type="primary" size="small" disabled={disabled} onClick={() => setEditing(true)}>
                         Cập nhật
                     </Button>
                 )}
             </div>
-            <div className="mt-4">
-                {editing ? (
-                    <div className="space-y-3">
-                        <Input.Password
-                            aria-label={`${title} mới`}
-                            autoComplete="off"
-                            placeholder="Dán cookie mới vào đây..."
-                            value={value}
-                            onChange={(event) => setValue(event.target.value)}
-                        />
-                        <div className="flex justify-end gap-2">
-                            <Button disabled={busy} onClick={close}>
-                                Hủy
-                            </Button>
-                            <Button
-                                type="primary"
-                                loading={busy}
-                                disabled={!value.trim()}
-                                onClick={() => onSave(value.trim(), close)}
-                            >
-                                Lưu cookie
-                            </Button>
-                        </div>
-                    </div>
-                ) : warning ? (
-                    <Alert type="warning" showIcon title={label} />
-                ) : (
-                    <p className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">{label}</p>
-                )}
-            </div>
-        </Card>
-    );
-}
-
-type Template = {
-    key: string;
-    name: string;
-    subject: string;
-    body_html: string;
-    is_active: boolean;
-    available_variables?: string[];
-};
-type Preview = { subject: string; html: string };
-export function EmailTemplates() {
-    const base = '/admin/email-templates';
-    const templates = useApi<Template[]>(base);
-    const [selected, setSelected] = useState('');
-    const [preview, setPreview] = useState<Preview>();
-    const [email, setEmail] = useState('');
-    const { save, busy, holder } = useSave();
-    const key = selected || templates.data?.[0]?.key;
-    const detail = useApi<Template>(key ? `${base}/${encodeURIComponent(key)}` : null);
-    const [form] = Form.useForm<Pick<Template, 'subject' | 'body_html' | 'is_active'>>();
-    const path = key ? `${base}/${encodeURIComponent(key)}` : undefined;
-    return (
-        <div className="space-y-4">
-            {holder}
-            <Card title="Mẫu email">
-                <div className="flex flex-wrap gap-3">
-                    <Select
-                        aria-label="Chọn mẫu email"
-                        value={key}
-                        loading={templates.loading}
-                        onChange={setSelected}
-                        options={templates.data?.map((item) => ({ label: item.name, value: item.key }))}
-                        className="min-w-56"
+            {editing ? (
+                <div className="mt-4 flex flex-col gap-3">
+                    <Input.TextArea
+                        aria-label={`${heading} mới`}
+                        rows={5}
+                        placeholder="Dán cookie mới vào đây..."
+                        autoComplete="off"
+                        value={value}
+                        disabled={disabled}
+                        onChange={(event) => setValue(event.target.value)}
                     />
-                    <Popconfirm
-                        title="Khôi phục toàn bộ mẫu email về mặc định?"
-                        onConfirm={() =>
-                            save(base + '/seed', 'POST', undefined, () => {
-                                templates.reload();
-                                detail.reload();
-                            })
-                        }
-                    >
-                        <Button loading={busy}>Khởi tạo mẫu mặc định</Button>
-                    </Popconfirm>
-                </div>
-                {(templates.error || detail.error) && (
-                    <Alert className="mt-3" type="error" title={templates.error || detail.error} />
-                )}
-            </Card>
-            {path && detail.data && (
-                <Card title={detail.data.name}>
-                    <p className="mb-3">
-                        Biến mẫu: {detail.data.available_variables?.map((name) => `{${name}}`).join(', ') || '—'}
-                    </p>
-                    <Form
-                        form={form}
-                        key={key}
-                        layout="vertical"
-                        initialValues={detail.data}
-                        onFinish={(values) => save(path, 'PUT', values, detail.reload)}
-                    >
-                        <Form.Item name="subject" label="Tiêu đề" rules={[{ required: true, max: 255 }]}>
-                            <Input />
-                        </Form.Item>
-                        <Form.Item name="body_html" label="Nội dung HTML" rules={[{ required: true }]}>
-                            <Input.TextArea rows={12} className="font-mono" />
-                        </Form.Item>
-                        <Form.Item name="is_active" label="Kích hoạt" valuePropName="checked">
-                            <Switch />
-                        </Form.Item>
-                        <div className="flex flex-wrap gap-2">
-                            <Button type="primary" htmlType="submit" loading={busy}>
-                                Lưu mẫu
-                            </Button>
-                            <Button
-                                loading={busy}
-                                onClick={() =>
-                                    void save<Preview>(path + '/preview', 'POST', form.getFieldsValue(), setPreview)
-                                }
-                            >
-                                Xem trước
-                            </Button>
-                            <Popconfirm
-                                title="Khôi phục mẫu email về mặc định?"
-                                onConfirm={() =>
-                                    save<Template>(path + '/reset', 'POST', undefined, (value) => {
-                                        form.setFieldsValue(value);
-                                        detail.reload();
-                                    })
-                                }
-                            >
-                                <Button danger loading={busy}>
-                                    Khôi phục
-                                </Button>
-                            </Popconfirm>
-                        </div>
-                    </Form>
-                    <div className="mt-4 flex flex-wrap gap-2">
-                        <Input
-                            type="email"
-                            value={email}
-                            onChange={(event) => setEmail(event.target.value)}
-                            aria-label="Email nhận thử"
-                            placeholder="Email nhận thử"
-                            className="max-w-64"
-                        />
+                    <div className="flex justify-end gap-2">
+                        <Button disabled={disabled} onClick={close}>
+                            Hủy
+                        </Button>
                         <Button
+                            type="primary"
                             loading={busy}
-                            disabled={!email.trim()}
-                            onClick={() =>
-                                void save(path + '/send-test', 'POST', {
-                                    ...form.getFieldsValue(),
-                                    to_email: email.trim(),
-                                })
-                            }
+                            disabled={disabled || !value.trim()}
+                            onClick={() => onSave(value.trim(), close)}
                         >
-                            Gửi thử
+                            Lưu cookie
                         </Button>
                     </div>
-                </Card>
+                </div>
+            ) : (
+                <p className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-950/40 dark:text-slate-300">
+                    {summary}
+                </p>
             )}
-            <Modal
-                title={preview?.subject || 'Xem trước'}
-                open={Boolean(preview)}
-                onCancel={() => setPreview(undefined)}
-                footer={null}
-                width={760}
-            >
-                <iframe
-                    title="Nội dung email"
-                    sandbox=""
-                    className="h-96 w-full border border-slate-200"
-                    srcDoc={preview?.html}
-                />
-            </Modal>
-        </div>
+        </section>
     );
 }

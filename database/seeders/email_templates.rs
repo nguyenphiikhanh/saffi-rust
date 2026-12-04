@@ -104,63 +104,79 @@ const RESET_PASSWORD_HTML: &str = r##"
 </div>
 "##;
 
+const DEFAULTS: [(&str, &str, &str, &str, &[&str]); 4] = [
+    (
+        "new_order",
+        "Ghi nhận đơn hàng mới",
+        "[SAFFI] ĐƠN HÀNG #{order_id} ĐÃ ĐƯỢC GHI NHẬN",
+        NEW_ORDER_HTML,
+        &["name", "order_id", "amount"],
+    ),
+    (
+        "complete_order",
+        "Hoàn tiền đơn hàng thành công",
+        "[SAFFI] HOÀN TIỀN CHO ĐƠN HÀNG #{order_id}",
+        COMPLETE_ORDER_HTML,
+        &["name", "order_id", "amount"],
+    ),
+    (
+        "new_withdrawal",
+        "Yêu cầu rút tiền mới (Gửi Admin)",
+        "[SAFFI] YÊU CẦU RÚT TIỀN MỚI TỪ NGƯỜI DÙNG",
+        NEW_WITHDRAWAL_HTML,
+        &["name"],
+    ),
+    (
+        "reset_password",
+        "Yêu cầu đặt lại mật khẩu",
+        "[SAFFI] Yêu Cầu Đặt Lại Mật Khẩu - Hoàn Tiền Shopee",
+        RESET_PASSWORD_HTML,
+        &["name", "email", "reset_url", "year"],
+    ),
+];
+
 #[seeder]
 pub async fn email_templates() -> laravel::Result<()> {
-    db::table("email_templates")
-        .upsert(
-            [
-                values! {
-                    key: "new_order",
-                    name: "Ghi nhận đơn hàng mới",
-                    subject: "[SAFFI] ĐƠN HÀNG #{order_id} ĐÃ ĐƯỢC GHI NHẬN",
-                    body_html: NEW_ORDER_HTML,
-                    available_variables: json!(["name", "order_id", "amount"]),
-                    is_active: true,
-                    created_at: laravel::now(),
-                    updated_at: laravel::now(),
-                },
-                values! {
-                    key: "complete_order",
-                    name: "Hoàn tiền đơn hàng thành công",
-                    subject: "[SAFFI] HOÀN TIỀN CHO ĐƠN HÀNG #{order_id}",
-                    body_html: COMPLETE_ORDER_HTML,
-                    available_variables: json!(["name", "order_id", "amount"]),
-                    is_active: true,
-                    created_at: laravel::now(),
-                    updated_at: laravel::now(),
-                },
-                values! {
-                    key: "new_withdrawal",
-                    name: "Yêu cầu rút tiền mới (Gửi Admin)",
-                    subject: "[SAFFI] YÊU CẦU RÚT TIỀN MỚI TỪ NGƯỜI DÙNG",
-                    body_html: NEW_WITHDRAWAL_HTML,
-                    available_variables: json!(["name"]),
-                    is_active: true,
-                    created_at: laravel::now(),
-                    updated_at: laravel::now(),
-                },
-                values! {
-                    key: "reset_password",
-                    name: "Yêu cầu đặt lại mật khẩu",
-                    subject: "[SAFFI] Yêu Cầu Đặt Lại Mật Khẩu - Hoàn Tiền Shopee",
-                    body_html: RESET_PASSWORD_HTML,
-                    available_variables: json!(["name", "email", "reset_url", "year"]),
-                    is_active: true,
-                    created_at: laravel::now(),
-                    updated_at: laravel::now(),
-                },
-            ],
-            ["key"],
-            [
-                "name",
-                "subject",
-                "body_html",
-                "available_variables",
-                "is_active",
-                "updated_at",
-            ],
-        )
-        .await?;
+    write_defaults(None).await
+}
 
+pub async fn reset_email_template(key: &str) -> laravel::Result<()> {
+    write_defaults(Some(key)).await
+}
+
+async fn write_defaults(only_key: Option<&str>) -> laravel::Result<()> {
+    let rows: Vec<_> = DEFAULTS
+        .into_iter()
+        .filter(|(key, ..)| only_key.is_none_or(|only| *key == only))
+        .map(|(key, name, subject, body_html, variables)| {
+            values! {
+                key: key,
+                name: name,
+                subject: subject,
+                body_html: body_html,
+                available_variables: json!(variables),
+                is_active: true,
+                created_at: laravel::now(),
+                updated_at: laravel::now(),
+            }
+        })
+        .collect();
+
+    if !rows.is_empty() {
+        db::table("email_templates")
+            .upsert(
+                rows,
+                ["key"],
+                [
+                    "name",
+                    "subject",
+                    "body_html",
+                    "available_variables",
+                    "is_active",
+                    "updated_at",
+                ],
+            )
+            .await?;
+    }
     Ok(())
 }

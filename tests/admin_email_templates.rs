@@ -58,11 +58,22 @@ async fn admins_can_manage_preview_and_send_test_templates(app: Application) {
     http.assert_sent(|request| {
         request.data()["subject"] == "[TEST] Đơn 2407289999" && request.data()["to"][0] == "recipient@example.com"
     });
+    let other = format!("{root}/complete_order");
+    app.put(&other)
+        .token(&token)
+        .json(json!({"subject": "Mẫu hoàn tiền đã chỉnh sửa"}))
+        .await
+        .assert_ok();
     app.post(&format!("{url}/reset"))
         .token(&token)
         .await
         .assert_ok()
         .assert_json_path("data.subject", "[SAFFI] ĐƠN HÀNG #{order_id} ĐÃ ĐƯỢC GHI NHẬN");
+    app.get(&other)
+        .token(&token)
+        .await
+        .assert_ok()
+        .assert_json_path("data.subject", "Mẫu hoàn tiền đã chỉnh sửa");
     app.get(&format!("{root}/missing"))
         .token(&token)
         .await

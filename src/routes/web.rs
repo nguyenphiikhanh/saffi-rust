@@ -1,7 +1,7 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
-use crate::http::handlers::{account_pages, admin_pages, auth, home, link, public_pages, referral};
+use crate::http::handlers::{account_pages, admin_pages, auth, home, link, public_pages, referral, site_settings};
 
 pub fn routes(route: &mut Router) {
     route.middleware(RedirectIfAuthenticated).group(|route| {
@@ -23,6 +23,7 @@ pub fn routes(route: &mut Router) {
     route.get("/qua-tang", account_pages::gifts);
     route.get("/hoan-tien", account_pages::cashback);
     route.middleware(Authenticate).prefix("/app-data").group(|route| {
+        route.get("/site-settings", site_settings::show);
         route.post("/link/convert", link::convert_web);
         super::api::account_routes(route);
     });

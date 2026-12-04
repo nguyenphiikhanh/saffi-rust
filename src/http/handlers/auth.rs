@@ -1,5 +1,8 @@
+use std::collections::HashMap;
+
 use laravel::auth::social::{self, Provider};
 use laravel::auth::{Auth, Authenticated, Passwords};
+use laravel::db::{self, col};
 use laravel::hash::{self, Password};
 use laravel::inertia::{self, Inertia, Page, props};
 use laravel::mail::{self, Message};
@@ -72,6 +75,15 @@ pub struct ApiUserListQuery {
     search: Option<String>,
     rank: Option<String>,
     limit: Option<u64>,
+    sort: Option<String>,
+    referred: Option<bool>,
+}
+
+#[derive(db::FromRow)]
+struct UserListReferrer {
+    referral_code: String,
+    name: String,
+    email: String,
 }
 
 #[laravel::input]
@@ -541,9 +553,22 @@ pub async fn api_user_list(
     let mut users = User::query()
         .left_join("wallets", User::id.eq(Wallet::user_id))
         .with(User::wallet)
-        .filter(User::role.ne("admin"))
-        .order_by(Wallet::available_balance.desc())
-        .order_by(User::created_at.desc());
+        .filter(User::role.ne("admin"));
+    users = match query.sort.as_deref() {
+        Some("newest") => users.order_by(User::created_at.desc()).order_by(User::id.desc()),
+        Some("oldest") => users.order_by(User::created_at.asc()).order_by(User::id.asc()),
+        Some("balance_asc") => users
+            .order_by(db::raw!("coalesce(wallets.available_balance, 0)").asc())
+            .order_by(User::created_at.desc())
+            .order_by(User::id.desc()),
+        _ => users
+            .order_by(Wallet::available_balance.desc())
+            .order_by(User::created_at.desc())
+            .order_by(User::id.desc()),
+    };
+    if query.referred == Some(true) {
+        users = users.filter(User::referred_by.ne(""));
+    }
     if let Some(search) = query.search.as_deref().filter(|value| !value.is_empty()) {
         let pattern = format!("%{search}%");
         users = users.filter(User::name.like(&pattern) | User::email.like(&pattern));
@@ -553,6 +578,29 @@ pub async fn api_user_list(
     }
 
     let page = users.paginate(limit).await?.with_query_string();
+    let codes: Vec<_> = page
+        .items()
+        .iter()
+        .filter_map(|user| user.referred_by.as_deref().filter(|code| !code.is_empty()))
+        .collect();
+    let referrers: Vec<UserListReferrer> = if codes.is_empty() {
+        Vec::new()
+    } else {
+        db::table("users")
+            .select(("referral_code", "name", "email"))
+            .filter(col("referral_code").is_in(codes))
+            .get()
+            .await?
+    };
+    let referrers: HashMap<_, _> = referrers
+        .into_iter()
+        .map(|referrer| {
+            (
+                referrer.referral_code,
+                serde_json::json!({"name": referrer.name, "email": referrer.email}),
+            )
+        })
+        .collect();
     let page = page.map(|user| {
         let mut value = serde_json::to_value(&user).unwrap_or(serde_json::Value::Null);
         if let Some(wallet) = value.get_mut("wallet") {
@@ -564,6 +612,9 @@ pub async fn api_user_list(
                 "user_id": user.id,
                 "availableBalance": available_balance,
             });
+        }
+        if let Some(referrer) = user.referred_by.as_ref().and_then(|code| referrers.get(code)) {
+            value["referrer"] = referrer.clone();
         }
         value
     });
