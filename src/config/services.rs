@@ -30,6 +30,11 @@ pub struct ShopeeAffiliate {
     pub blacklist_affiliate_id: Option<String>,
     #[env("SHOPEE_FETCH_PRODUCT_API")]
     pub fetch_product_api: Option<String>,
+    #[env(
+        "SHOPEEFOOD_ORDERS_API",
+        default = "https://data.addlivetag.com/shopeefood/orders.php"
+    )]
+    pub food_orders_api: String,
     #[env("SHOPEE_FETCH_PRODUCT_API_KEY")]
     pub fetch_product_api_key: Option<String>,
 }
@@ -42,6 +47,8 @@ pub struct ResendTracking {
     pub sender: Option<String>,
     #[env("RESEND_TRACKING_ADMIN_EMAIL")]
     pub recipients: Option<String>,
+    #[env("RESEND_COMMISSION_EMAIL")]
+    pub commission_sender: Option<String>,
 }
 
 #[derive(Clone, Section)]
@@ -86,4 +93,18 @@ pub struct Telegram {
     pub post_url: Option<String>,
     #[env("TELEGRAM_SEND_MESSAGE_API")]
     pub legacy_post_url: Option<String>,
+}
+
+#[derive(Clone, Section)]
+pub struct BackupStorage {
+    #[env("R2_ACCESS_KEY_ID")]
+    pub access_key: Option<String>,
+    #[env("R2_SECRET_ACCESS_KEY")]
+    pub secret_key: Option<String>,
+    #[env("R2_ENDPOINT")]
+    pub endpoint: Option<String>,
+    #[env("R2_REGION", default = "auto")]
+    pub region: String,
+    #[env("R2_BUCKET")]
+    pub bucket: Option<String>,
 }

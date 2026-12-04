@@ -97,7 +97,16 @@ pub async fn lazada_callback(Query(query): Query<LazadaCallback>) -> laravel::Re
 
 pub async fn lazada_month(admin: Authenticated<User>, form: ValidRequest<SyncMonth>) -> laravel::Result<Json<Value>> {
     system_config::ensure_admin(&admin)?;
-    let month = &form.month;
+    let queued = queue_lazada_month(&form.month).await?;
+    let message = if queued > 0 {
+        format!("Đã đưa {queued} đơn Lazada vào hàng đợi đồng bộ.")
+    } else {
+        "Tháng đã chọn không có đơn Lazada đủ dữ liệu để đồng bộ.".to_owned()
+    };
+    Ok(success(json!({"queued":queued}), &message))
+}
+
+pub(crate) async fn queue_lazada_month(month: &str) -> laravel::Result<usize> {
     if month.len() != 7 || !month.as_bytes()[0].is_ascii_digit() || month.starts_with('0') {
         return Err(laravel::abort_with(422, "Tháng đồng bộ phải có định dạng YYYY-MM."));
     }
@@ -123,12 +132,19 @@ pub async fn lazada_month(admin: Authenticated<User>, form: ValidRequest<SyncMon
             }
         }
     }
-    let message = if queued > 0 {
-        format!("Đã đưa {queued} đơn Lazada vào hàng đợi đồng bộ.")
-    } else {
-        "Tháng đã chọn không có đơn Lazada đủ dữ liệu để đồng bộ.".to_owned()
-    };
-    Ok(success(json!({"queued":queued}), &message))
+    Ok(queued)
+}
+
+pub(crate) async fn queue_shopee(rows: Vec<Value>) -> laravel::Result<usize> {
+    let count = rows.len();
+    if count > 0 {
+        SyncOrders {
+            source: Source::Shopee(rows),
+        }
+        .dispatch()
+        .await?;
+    }
+    Ok(count)
 }
 
 async fn enqueue_tiktok(data: &Value) -> laravel::Result<Json<Value>> {

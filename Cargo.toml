@@ -10,7 +10,7 @@ publish = false
 name = "app"
 
 [dependencies]
-laravel-rust = { version = "0.1", features = ["database-postgres", "database-mysql", "redis", "sqs"] }
+laravel-rust = { version = "0.1", features = ["database-postgres", "database-mysql", "redis", "sqs", "s3"] }
 base64 = "0.22"
 mimalloc = "0.1"
 ring = "0.17"
@@ -18,8 +18,12 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.11"
 thiserror = "2"
-tokio = { version = "1", features = ["fs", "io-util", "macros"] }
+tokio = { version = "1", features = ["fs", "io-util", "macros", "process", "rt", "time"] }
 tracing = "0.1"
+percent-encoding = "2"
+tempfile = "3"
+tokio-util = { version = "0.7", features = ["io"] }
+url = "2"
 
 # Line tables keep panic and backtrace locations while making builds faster and binaries smaller.
 [profile.dev]

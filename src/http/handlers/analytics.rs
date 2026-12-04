@@ -1,6 +1,6 @@
-use laravel::db::{self, Builder, col};
+use laravel::db::{self, Builder, col, values};
 use laravel::prelude::*;
-use laravel::time::{Timestamp, civil::Date};
+use laravel::time::{Timestamp, ToSpan, civil::Date};
 use serde_json::{Value, json};
 
 use super::{commission_config, system_config};
@@ -53,6 +53,32 @@ pub async fn stat() -> laravel::Result<Json<Value>> {
         None => calculate("stat-analytic", None).await?,
     };
     Ok(response(data))
+}
+
+pub(crate) async fn collect() -> laravel::Result<()> {
+    let collected = laravel::cache::lock("saffi:analytics:collect", 30.minutes())?
+        .get(async || {
+            db::transaction(async |_| {
+                let now = laravel::now().timestamp();
+                for key in [
+                    "user-analytic",
+                    "commission-analytic",
+                    "order-analytic",
+                    "wallet-analytic",
+                    "affiliate-analytic",
+                    "stat-analytic",
+                ] {
+                    let value = calculate(key, None).await?.to_string();
+                    db::table("analytics")
+                        .update_or_insert(values! { key: key }, values! { value: value, updated_at: now })
+                        .await?;
+                }
+                Ok(())
+            })
+            .await
+        })
+        .await?;
+    collected.ok_or_else(|| laravel::abort_with(409, "Đang chạy một lượt thu thập thống kê."))
 }
 
 async fn snapshot(key: &str) -> laravel::Result<Option<Value>> {

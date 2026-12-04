@@ -81,6 +81,19 @@ pub async fn store(user: Authenticated<User>, form: ValidRequest<CheckinInput>) 
 
 pub async fn trigger(admin: Authenticated<User>) -> laravel::Result<Response> {
     ensure_admin(&admin)?;
+    if let Some((winner, result)) = auto_early_bird().await? {
+        return Ok(success(
+            &result,
+            &format!("Đã tự động gán điểm danh sớm nhất thành công cho {winner}!"),
+        ));
+    }
+    Ok(fail(
+        StatusCode::BAD_REQUEST,
+        "Không thể kích hoạt tự động điểm danh sớm nhất (tính năng chưa bật, nhóm trống hoặc hôm nay đã có người nhận).",
+    ))
+}
+
+pub(crate) async fn auto_early_bird() -> laravel::Result<Option<(String, Value)>> {
     let settings = checkin_config::load().await?;
     let now = laravel::now()
         .in_tz("Asia/Ho_Chi_Minh")
@@ -90,11 +103,55 @@ pub async fn trigger(admin: Authenticated<User>) -> laravel::Result<Response> {
             if let Some(winner) = pick_priority(&settings, now.date()).await? {
                 let mut result = apply(winner.id, now.date(), now.timestamp(), 1, &settings).await?;
                 result["checkin"]["user"] = json!(&winner);
-                return Ok(success(&result, &format!("Đã tự động gán điểm danh sớm nhất thành công cho {}!", winner.name)));
+                return Ok(Some((winner.name, result)));
             }
         }
-        Ok(fail(StatusCode::BAD_REQUEST, "Không thể kích hoạt tự động điểm danh sớm nhất (tính năng chưa bật, nhóm trống hoặc hôm nay đã có người nhận)."))
-    }).await
+        Ok(None)
+    })
+    .await
+}
+
+pub(crate) async fn reset_spoint(seed: u32) -> laravel::Result<()> {
+    let settings = checkin_config::load().await?;
+    let now = laravel::now()
+        .in_tz("Asia/Ho_Chi_Minh")
+        .map_err(|_| laravel::abort(500))?;
+    db::transaction(async |_| {
+        db::table("daily_checkins").delete().await?;
+        db::table("daily_checkin_counters").delete().await?;
+        db::table("spoint_transactions")
+            .filter(col("type").is_in(["checkin", "early_bird"]))
+            .delete()
+            .await?;
+        db::table("users")
+            .update(values! {
+                spoint_balance: 0, spoint_streak: 0, last_checkin_at: Option::<Timestamp>::None,
+            })
+            .await?;
+        if seed == 0 {
+            return Ok(());
+        }
+        lock_counter(now.date()).await?;
+        for index in 1..=seed {
+            let email = format!("earlybird{index}@saffi.vn");
+            let user = match User::first_where(User::email.eq(&email)).await? {
+                Some(user) => user,
+                None => {
+                    laravel::model::create!(User {
+                        name: format!("EarlyBird #{index}"),
+                        email,
+                        password: laravel::str::random(32).to_ascii_uppercase(),
+                        referral_code: laravel::str::random(8).to_ascii_uppercase(),
+                        email_order_notifications: false,
+                    })
+                    .await?
+                }
+            };
+            apply(user.id, now.date(), now.timestamp(), i64::from(index), &settings).await?;
+        }
+        Ok(())
+    })
+    .await
 }
 
 async fn lock_counter(today: Date) -> laravel::Result<i64> {

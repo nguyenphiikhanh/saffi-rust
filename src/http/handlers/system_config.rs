@@ -90,7 +90,7 @@ pub async fn update_shopee_cookie(
     })))
 }
 
-pub(super) async fn read_cookie(cache: &Repository, blacklist: bool) -> Option<Value> {
+pub(crate) async fn read_cookie(cache: &Repository, blacklist: bool) -> Option<Value> {
     let key = if blacklist {
         "saffi-rust:shopee-blacklist:cookie"
     } else {
@@ -138,7 +138,7 @@ fn cookie_expiry(data: &Value) -> Option<i64> {
     })
 }
 
-pub(super) fn usable_cookie(data: &Value) -> Option<&str> {
+pub(crate) fn usable_cookie(data: &Value) -> Option<&str> {
     if cookie_expiry(data).is_some_and(|expires| expires <= laravel::now().timestamp().as_second()) {
         return None;
     }
@@ -158,7 +158,7 @@ async fn telegram_notify_enabled() -> laravel::Result<bool> {
         .unwrap_or(true))
 }
 
-pub(super) async fn warn_cookie_problem(cache: &Repository, action: &str) {
+pub(crate) async fn warn_cookie_problem(cache: &Repository, action: &str) {
     let config = laravel::config();
     let telegram = config.section::<Telegram>();
     let Some(chat_id) = telegram.chat_id.as_deref().filter(|id| !id.trim().is_empty()) else {

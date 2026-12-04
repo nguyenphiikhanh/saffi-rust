@@ -87,8 +87,10 @@ Chạy cấu hình mặc định bằng `cargo run -- db:seed`.
 - [ ] Tích hợp Shopee, ShopeeFood, TikTok/Riohub, Turnstile, Zalo, Resend, Telegram và R2.
 - [ ] Kiểm thử OAuth Google thật với callback URL và credentials trên môi trường dev/staging.
 - [ ] Queue jobs gửi email và đồng bộ đơn hàng, gồm retry và chống xử lý lặp.
-- [ ] CLI `data:backup`, `more-commission-push`, `collect-analytic`, `shopee:sync-order`, `shopee:sync-order-old`, `shopeefood:sync-order`, `lazada:sync-order`, `spoint:auto-early-bird` và `spoint:reset`.
-- [ ] Port lịch PHP ở múi giờ `Asia/Ho_Chi_Minh`, kiểm thử chạy đúng giờ và không ghi trùng.
+- [x] CLI `data:backup`, `more-commission-push`, `collect-analytic`, `shopee:sync-order`, `shopee:sync-order-old`, `shopeefood:sync-order`, `lazada:sync-order`, `spoint:auto-early-bird` và `spoint:reset`.
+- [x] Khai báo lịch PHP theo múi giờ `Asia/Ho_Chi_Minh` và kiểm tra quy đổi UTC bằng `cargo run -- schedule:list`. `spoint:reset` và `ref:seed` chạy thủ công.
+- [x] Kiểm thử CLI đồng bộ đơn, gửi email, snapshot và S-Point với database test và API giả lập. Kiểm tra sao lưu tạo tệp gzip và tải lên máy chủ S3 giả lập.
+- [ ] Kiểm tra lịch, cấu hình Shopee/Lazada, Resend và bucket R2 trên staging trước khi chuyển scheduler từ PHP sang Rust.
 - [ ] Kiểm thử hợp đồng HTTP, xác thực, phân quyền, nghiệp vụ tiền/điểm, đồng bộ/webhook, giao diện và triển khai.
 
 ## Ánh xạ môi trường
