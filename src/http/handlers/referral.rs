@@ -22,7 +22,7 @@ pub struct ReferralList {
 struct ReferredUser {
     id: i64,
     name: String,
-    email: String,
+    email: Option<String>,
     image: Option<String>,
     referred_at: Option<Timestamp>,
     created_at: Timestamp,
@@ -150,7 +150,7 @@ async fn referral_page(user: &User, limit: u64) -> laravel::Result<Paginator<Val
                 "registered_at": registered.format("%Y-%m-%d %H:%M:%S"),
                 "expires_at": expires.format("%Y-%m-%d %H:%M:%S"),
                 "is_active": now <= expires,
-                "days_remaining": seconds.max(0) / 86400,
+                "days_remaining": (seconds.max(0) + 86_399) / 86_400,
                 "completed_orders_count": row.completed_orders_count.unwrap_or(0),
             })
         });

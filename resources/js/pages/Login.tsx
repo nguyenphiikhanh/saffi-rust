@@ -1,7 +1,7 @@
 import { ArrowLeftOutlined, KeyOutlined } from '@ant-design/icons';
-import { Head, useForm } from '@inertiajs/react';
+import { Head, useForm, usePage } from '@inertiajs/react';
 import { Alert, Input } from 'antd';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import AuthLayout from '../layouts/AuthLayout';
 import '../../css/login.css';
 
@@ -18,8 +18,30 @@ type Props = {
 
 type LoginMode = 'google' | 'password';
 
+const referralStorageKey = 'saffi_ref_code';
+
+function readReferralCode() {
+    const url = new URL(window.location.href);
+    const fromLink = url.searchParams.get('ref')?.trim();
+    try {
+        if (fromLink) {
+            window.localStorage.setItem(referralStorageKey, fromLink);
+            url.searchParams.delete('ref');
+            window.history.replaceState(window.history.state, '', url);
+            return fromLink;
+        }
+        return window.localStorage.getItem(referralStorageKey);
+    } catch {
+        // Keep the query parameter available when browser storage is blocked.
+        return fromLink;
+    }
+}
+
+
 export default function Login({ settings, google_error, status }: Props) {
     const { data, setData, post, processing, errors } = useForm({ email: '', password: '' });
+    const { url } = usePage();
+    useEffect(() => { readReferralCode(); }, [url]);
     const [activeMode, setActiveMode] = useState<LoginMode>('google');
     const [errorMessage, setErrorMessage] = useState(google_error ?? '');
     const zaloUrl = /^https?:\/\//i.test(settings.contact_zalo) ? settings.contact_zalo : 'https://zalo.me/';
@@ -42,8 +64,7 @@ export default function Login({ settings, google_error, status }: Props) {
 
     function loginWithGoogle() {
         setErrorMessage('');
-        const referralCode =
-            new URLSearchParams(window.location.search).get('ref') || window.localStorage.getItem('saffi_ref_code');
+        const referralCode = readReferralCode();
         const destination = referralCode
             ? `/auth/google/redirect?ref=${encodeURIComponent(referralCode)}`
             : '/auth/google/redirect';

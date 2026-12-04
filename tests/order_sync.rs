@@ -3,6 +3,7 @@ use laravel::db::{self, col};
 use laravel::http::client;
 use laravel::model::{create, update};
 use laravel::testing::prelude::*;
+use laravel::time::{Dates, ToSpan};
 use ring::hmac;
 
 fn partners() -> Application {
@@ -175,4 +176,79 @@ async fn setup(app: &Application) -> (User, String) {
         .await;
     response.assert_ok();
     (owner, response.json()["data"]["token"].as_str().unwrap().to_owned())
+}
+
+#[laravel::test(app = partners)]
+async fn completed_referral_orders_credit_the_first_bonus_once_and_commission_only_during_the_valid_period(
+    app: Application,
+) {
+    let (referrer, token) = setup(&app).await;
+    let mut active = User::factory().create().await.unwrap();
+    let mut expired = User::factory().create().await.unwrap();
+    let now = laravel::now();
+    update!(active {
+        referred_by: Some(referrer.referral_code.clone()),
+        referred_at: Some(now.minus(2.days()))
+    })
+    .await
+    .unwrap();
+    update!(expired {
+        referred_by: Some(referrer.referral_code.clone()),
+        referred_at: Some(now.minus(366.days()))
+    })
+    .await
+    .unwrap();
+    link(&active, "ref-active", 1).await;
+    link(&expired, "ref-expired", 1).await;
+
+    let order_time = now
+        .in_tz("Asia/Ho_Chi_Minh")
+        .unwrap()
+        .format("%Y-%m-%d %H:%M:%S")
+        .to_string();
+    let completed = [("RA-1", "ref-active"), ("RA-2", "ref-active"), ("RE-1", "ref-expired")].map(|(id, sub)| {
+        json!({
+            "orderId": id, "subId1": sub, "orderStatus": "Completed", "orderTime": order_time,
+            "totalOrderCommission": 10000, "purchaseValue": 30000
+        })
+    });
+    for _ in 0..2 {
+        app.post("/api/order/import")
+            .token(&token)
+            .json(json!({"data": completed}))
+            .await
+            .assert_ok();
+    }
+    let points = |id| {
+        db::table("users")
+            .filter(col("id").eq(id))
+            .value::<i64>("spoint_balance")
+    };
+    assert_eq!(points(active.id).await.unwrap(), Some(5));
+    assert_eq!(points(expired.id).await.unwrap(), Some(5));
+    assert_eq!(points(referrer.id).await.unwrap(), Some(10));
+    app.assert_database_count("spoint_transactions", 4).await;
+
+    let wallet = Wallet::first_where(Wallet::user_id.eq(referrer.id))
+        .await
+        .unwrap()
+        .unwrap();
+    let credits = db::table("wallet_transactions").filter(col("wallet_id").eq(wallet.id));
+    assert_eq!(credits.clone().count().await.unwrap(), 2);
+    assert_eq!(credits.filter(col("reference_id").eq("RE-1")).count().await.unwrap(), 0);
+    let paid: i64 = db::table("orders")
+        .filter(col("order_id").eq("RA-1"))
+        .value("user_commission")
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(wallet.available_balance, 2 * (paid as f64 * 0.05).round() as i64);
+    app.get("/gioi-thieu")
+        .acting_as(&referrer)
+        .await
+        .assert_inertia()
+        .component("Referral")
+        .equals("summary.total_referred", 2)
+        .equals("summary.active_referred", 1)
+        .equals("summary.total_commission", wallet.available_balance);
 }

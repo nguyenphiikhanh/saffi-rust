@@ -1,4 +1,5 @@
-import { Alert, Button, Empty, Input, Spin, Tag } from 'antd';
+import { SearchOutlined } from '@ant-design/icons';
+import { Alert, Button, Empty, Input, Spin } from 'antd';
 import { useEffect, useRef, useState } from 'react';
 
 type Product = {
@@ -6,7 +7,6 @@ type Product = {
     productName: string;
     imageUrl?: string;
     price: string | number;
-    ratingStar: string | number;
     commissionRate: string | number;
 };
 
@@ -18,6 +18,7 @@ type OfferPage = {
 const price = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' });
 
 export default function ShopeeOffers({ onSelect }: { onSelect: (link: string) => void }) {
+    const [keyword, setKeyword] = useState('');
     const [request, setRequest] = useState({ page: 1, keyword: '' });
     const [products, setProducts] = useState<Product[]>([]);
     const [hasNext, setHasNext] = useState(false);
@@ -83,12 +84,25 @@ export default function ShopeeOffers({ onSelect }: { onSelect: (link: string) =>
                 </div>
             </div>
             <div className="space-y-3">
-                <Input.Search
+                <Input
                     aria-label="Tìm kiếm sản phẩm Shopee"
                     placeholder="Tìm kiếm sản phẩm..."
-                    enterButton="Tìm"
+                    size="large"
+                    className="w-full rounded-xl!"
+                    value={keyword}
+                    onChange={(event) => {
+                        const value = event.target.value;
+                        setKeyword(value);
+                        if (!value && request.keyword) search('');
+                    }}
+                    onPressEnter={() => search(keyword)}
                     allowClear
-                    onSearch={search}
+                    prefix={<SearchOutlined className="mr-1 text-slate-400" aria-hidden="true" />}
+                    suffix={
+                        <Button type="primary" onClick={() => search(keyword)} size="small" className="h-7! rounded-lg! px-3.5! text-xs! font-bold!">
+                            Tìm
+                        </Button>
+                    }
                 />
                 {error && (
                     <Alert
@@ -128,7 +142,6 @@ export default function ShopeeOffers({ onSelect }: { onSelect: (link: string) =>
                                 <div className="mt-auto">
                                     <div className="text-xs font-bold text-[#ee4d2d] sm:text-sm">{price.format(Number(product.price))}</div>
                                     <div className="mb-1.5 text-[9px] font-medium text-[#ee4d2d] sm:text-[10px]">Hoa hồng {(Number(product.commissionRate) * 100).toFixed(0)}%</div>
-                                    {Number(product.ratingStar) > 4 && <Tag className="mb-1">★ {Number(product.ratingStar).toFixed(1)}</Tag>}
                                     <Button size="small" className="!h-6 w-full !rounded !border-[#ee4d2d] !px-1 !text-[10px] !font-bold !text-[#ee4d2d] hover:!bg-[#ee4d2d]/10 sm:!h-7 sm:!text-[11px]" onClick={() => onSelect(product.productLink)}>Lấy link</Button>
                                 </div>
                             </div>

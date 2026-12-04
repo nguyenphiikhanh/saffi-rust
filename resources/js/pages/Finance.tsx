@@ -13,12 +13,13 @@ import { Head, Link } from '@inertiajs/react';
 import { Alert, Button, Card, Col, Form, Grid, Input, Modal, Row, Skeleton, Tag, message } from 'antd';
 import { useEffect, useState } from 'react';
 import PublicLayout from '../layouts/PublicLayout';
+import { maskAccountValue } from '../lib/bankMask';
 import { dateText, errorText, sessionApi } from '../lib/sessionApi';
 import type { PageData } from '../lib/sessionApi';
 import useApi from '../lib/useApi';
 
 type Wallet = { available_balance: number; pending_balance: number; total_paid: number };
-type Bank = { bank_name: string; account_no: string; account_name: string };
+type Bank = { bank_name: string; account_no: string; account_name?: string };
 type Transaction = {
     id: number;
     type: string;
@@ -82,6 +83,8 @@ export default function Finance({ account }: { account: { id: number } }) {
     const availableBalance = Number(wallet.data?.available_balance ?? 0);
     const amount = Number(amountText.replace(/\D/g, '')) || 0;
     const hasBankAccount = Boolean(bank.data?.bank_name && bank.data?.account_no);
+    const maskedNumber = maskAccountValue(bank.data?.account_no, 4);
+    const maskedName = maskAccountValue(bank.data?.account_name, 2);
     const amountError = amountText && amount < 10000
         ? 'Số tiền rút tối thiểu là 10.000đ'
         : amountText && amount > availableBalance
@@ -206,8 +209,8 @@ export default function Finance({ account }: { account: { id: number } }) {
                             </div>
                             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                                 <div><span className="mb-1 block text-[10px] font-bold uppercase text-slate-400">Ngân hàng</span><span className="text-sm font-bold text-slate-800 dark:text-slate-200">{bank.data?.bank_name}</span></div>
-                                <div><span className="mb-1 block text-[10px] font-bold uppercase text-slate-400">Số tài khoản</span><span className="text-sm font-bold text-slate-800 dark:text-slate-200">{bank.data?.account_no}</span></div>
-                                <div><span className="mb-1 block text-[10px] font-bold uppercase text-slate-400">Chủ tài khoản</span><span className="text-sm font-bold uppercase text-slate-800 dark:text-slate-200">{bank.data?.account_name}</span></div>
+                                <div><span className="mb-1 block text-[10px] font-bold uppercase text-slate-400">Số tài khoản</span><span className="text-sm font-bold text-slate-800 dark:text-slate-200">{maskedNumber}</span></div>
+                                <div><span className="mb-1 block text-[10px] font-bold uppercase text-slate-400">Chủ tài khoản</span><span className="text-sm font-bold uppercase text-slate-800 dark:text-slate-200">{maskedName}</span></div>
                             </div>
                         </>
                     ) : (
@@ -228,9 +231,9 @@ export default function Finance({ account }: { account: { id: number } }) {
                             <div className="mb-6 flex flex-col justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50 p-4 text-xs dark:border-slate-700 dark:bg-slate-800 sm:flex-row sm:items-center">
                                 <div className="flex items-center gap-3">
                                     <span className="flex size-8 items-center justify-center rounded-lg bg-orange-100 text-[#ee4d2d]"><BankOutlined /></span>
-                                    <div><span className="block text-[10px] font-bold uppercase text-slate-400">Rút về tài khoản</span><span className="font-bold text-slate-800 dark:text-slate-200">{bank.data?.bank_name} • {bank.data?.account_no}</span></div>
+                                    <div><span className="block text-[10px] font-bold uppercase text-slate-400">Rút về tài khoản</span><span className="font-bold text-slate-800 dark:text-slate-200">{bank.data?.bank_name} • {maskedNumber}</span></div>
                                 </div>
-                                <span className="text-[11px] font-bold uppercase text-slate-500">{bank.data?.account_name}</span>
+                                <span className="text-[11px] font-bold uppercase text-slate-500">{maskedName}</span>
                             </div>
                         ) : <Alert type="warning" showIcon title="Vui lòng cài đặt trong phần chỉnh sửa thông tin cá nhân trước khi rút tiền." className="mb-6 rounded-xl" />}
 

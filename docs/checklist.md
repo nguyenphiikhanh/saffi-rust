@@ -17,8 +17,9 @@
 - [x] Ưu đãi Shopee ở `/hoan-tien`, gồm tìm kiếm, tải thêm và đưa link sản phẩm vào form chuyển đổi.
 - [x] Trang hướng dẫn `/huong-dan` và trang hỗ trợ `/ho-tro` trên React, Ant Design và Tailwind.
 - [x] Trang quà tặng `/qua-tang`, lịch sử và đổi S-Point, bảng xếp hạng, ưu đãi early bird.
-- [x] Trang `/gioi-thieu` dùng React, Ant Design và Tailwind, hiển thị liên kết, quy tắc và danh sách phân trang.
+- [x] Trang `/gioi-thieu` theo bố cục PHP, gồm sao chép liên kết, quy trình, thể lệ, danh sách phân trang, làm mới và che email trên desktop lẫn mobile.
 - [x] Trang `/hoan-tien`, `/don-hang`, `/ho-so` và `/tai-chinh`.
+- [x] Dựng lại `/ho-so` theo PHP với thẻ hồ sơ, tiến độ hạng và ba tab Cá Nhân, Ngân Hàng, Bảo Mật. Đã kiểm tra các thao tác lưu trên Chromium với MariaDB kiểm thử.
 - [x] Khu quản trị gồm tổng quan, analytics, đơn hàng, rút tiền, user, blacklist, lịch sử giao dịch, lịch sử link, công cụ và quà điểm danh.
 - [x] Cài đặt admin gồm cấu hình chung, Shopee, TikTok, Lazada, ảnh branding và email template.
 - [x] Chuyển hướng `/r/:code` và giữ mã giới thiệu khi khách sang trang đăng nhập.
@@ -49,23 +50,20 @@ Chạy cấu hình mặc định bằng `cargo run -- db:seed`.
 - [x] Auth API Google `/api/auth/google`: xác minh chữ ký/JWKS, `aud`, `iss`, `exp`, email đã xác minh; hỗ trợ `id_token` và OAuth `code`, cấp Sanctum token.
 - [x] User API `PUT /api/user/update`: chỉ cập nhật `name` (tối đa 35 ký tự) và `email_order_notifications` như PHP.
 - [x] Admin `GET /api/user/list`: chặn non-admin; lọc tên/email/hạng, giới hạn `limit` 10/20/50/100, sort số dư ví/ngày tạo và phân trang.
-- [ ] Kiểm thử hợp đồng HTTP cho auth API (bao gồm Google trên staging với credentials thật).
 - [ ] Quyền admin/chủ tài nguyên, giới hạn phân trang và xác minh chữ ký; API login đã có rate limit.
 - [x] Nhánh TikTok (`type=2`) của `POST /api/link/convert`: gọi Riohub, ghi `link_generations`, trả `productInfo` và khoảng hoa hồng.
 - [x] Nhánh Shopee (`type=1`) của `POST /api/link/convert`: lấy product info, ưu tiên short link, fallback affiliate `an_redir`, áp blacklist và lưu lịch sử.
 - [x] Nhánh ShopeeFood (`type=4`): logic batch và admin lưu cookie vào cache Rust-readable đã có. Cookie PHP cũ dùng cache serialized không tự đọc được; cần lưu lại cookie qua endpoint Rust.
 - [x] Nhánh Lazada của `POST /api/link/convert`: ký request, chuyển link, cache sản phẩm và lưu lịch sử. Đã kiểm thử với đối tác giả lập.
-- [ ] Kiểm chứng tích hợp Lazada trên staging với credentials thật.
 - [x] `GET /api/link/product/list`.
 - [x] API leaderboard `/api/stat/leaderboard` theo tháng và toàn thời gian. Đã kiểm thử trên MariaDB.
 - [x] `/api/order`, import, đồng bộ Lazada và đồng bộ TikTok thủ công.
 - [x] Đọc số dư ví, lịch sử giao dịch và danh sách rút tiền. Đã kiểm thử trên MariaDB.
 - [x] Tạo yêu cầu rút tiền, mã VietQR và duyệt hoặc từ chối yêu cầu. Đã kiểm thử trên MariaDB.
-- [ ] Kiểm chứng thông báo rút tiền qua Resend trên staging với template đang bật.
 - [x] API trạng thái, bảng xếp hạng, lịch sử và quy đổi S-Point. Đã kiểm thử trên MariaDB.
 - [x] API thực hiện điểm danh `POST /api/spoint/checkin`.
 - [x] `/api/referral/{summary,list}`: tổng quan, thời hạn 365 ngày và phân trang. Đã kiểm thử trên MariaDB.
-- [ ] Ghi thưởng referral theo luồng đơn hàng PHP và chống ghi thưởng hai lần.
+- [x] Ghi thưởng referral theo luồng đơn hoàn tất. Test import Shopee trên MariaDB xác nhận mức 5%, thời hạn 365 ngày, thưởng 5 S-Point cho hai bên ở đơn đầu và đồng bộ lặp chỉ ghi một lần.
 - [x] API admin đọc và cập nhật trạng thái sàn `platforms_status`. Đã kiểm thử trên MariaDB.
 - [x] API admin đọc và cập nhật tỷ lệ hoàn tiền, phí và thuế theo sàn. Đã kiểm thử trên MariaDB.
 - [x] API admin cấu hình điểm danh, mức quy đổi và nhóm ưu tiên/chặn.

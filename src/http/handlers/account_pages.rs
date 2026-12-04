@@ -40,9 +40,10 @@ async fn render(auth: Auth<User>, component: &'static str) -> laravel::Result<Re
         serde_json::Value::Null
     };
     let has_password = user.password.is_some();
+    let email_verified = user.email_verified_at.is_some();
     Ok(inertia::render(
         component,
-        props! { account => user, hasPassword => has_password, platforms => platforms },
+        props! { account => user, hasPassword => has_password, emailVerified => email_verified, platforms => platforms },
     )
     .into_response())
 }

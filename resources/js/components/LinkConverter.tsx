@@ -196,7 +196,7 @@ export default function LinkConverter({ enabled }: { enabled: Platforms }) {
                                 placeholder={selected === 4 ? 'Dán link ShopeeFood tại đây' : 'Dán link sản phẩm tại đây'} size="large" disabled={loading} allowClear className="rounded-xl font-semibold" value={input} onChange={(event) => updateInput(event.target.value)} />
                             {input && !validLink && <div className="flex items-center gap-2 px-2 text-xs font-semibold text-amber-600"><WarningOutlined />Không nhận dạng được định dạng link. Vui lòng kiểm tra lại.</div>}
                             {parsed && validLink && <div className="flex items-center gap-2 px-2 text-xs font-semibold text-emerald-600 dark:text-emerald-400"><span className="text-sm">✨</span>Đã tự động nhận diện link <strong>{parsed.platform.label}</strong></div>}
-                            <Button type="primary" htmlType="submit" block size="large" loading={loading} disabled={loading || !input.trim()} className="!h-[52px] rounded-xl !text-sm !font-bold uppercase !tracking-widest !shadow-lg !shadow-orange-500/20">
+                            <Button type="primary" htmlType="submit" block size="large" loading={loading} disabled={loading || !input.trim()} className="!h-[52px] rounded-xl !text-sm !font-bold uppercase !tracking-widest shadow-none!">
                                 {loading ? 'Đang chuyển đổi' : 'Hoàn tiền'}
                             </Button>
                             {error && <Alert type="error" showIcon closable title={error} className="rounded-xl" />}
