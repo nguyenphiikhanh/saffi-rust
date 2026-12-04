@@ -75,3 +75,15 @@ pub struct ZaloBot {
     #[env("ZALO_BOT_API_KEY")]
     pub api_key: Option<String>,
 }
+
+#[derive(Clone, Section)]
+pub struct Telegram {
+    #[env("TELEGRAM_BOT_TOKEN")]
+    pub bot_token: Option<String>,
+    #[env("TELEGRAM_CHAT_ID")]
+    pub chat_id: Option<String>,
+    #[env("TELEGRAM_POST_MESSAGE_API")]
+    pub post_url: Option<String>,
+    #[env("TELEGRAM_SEND_MESSAGE_API")]
+    pub legacy_post_url: Option<String>,
+}

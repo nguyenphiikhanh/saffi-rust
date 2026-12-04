@@ -17,7 +17,11 @@ export default function MemberFooter({ title, image, email, zalo, links }: Props
                     <section className="min-w-0 rounded-[20px] border border-[#ee4d2d]/10 bg-[#ffede7]/40 p-5 sm:col-span-2 sm:rounded-3xl sm:p-8 dark:bg-[#ee4d2d]/5 lg:col-span-1">
                         <div className="mb-4 flex min-w-0 items-center gap-3">
                             <Link href="/" className="min-w-0 shrink-0">
-                                <img src={image} alt={title} className="h-12 w-auto max-w-36 object-contain object-left" />
+                                <img
+                                    src={image}
+                                    alt={title}
+                                    className="h-12 w-auto max-w-36 object-contain object-left"
+                                />
                             </Link>
                             <div className="min-w-0">
                                 <div className="text-2xl font-black tracking-tight wrap-anywhere text-slate-800 dark:text-slate-100">

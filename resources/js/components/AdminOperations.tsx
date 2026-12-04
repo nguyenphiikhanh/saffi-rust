@@ -1,19 +1,4 @@
-import {
-    Alert,
-    Button,
-    Card,
-    Form,
-    Input,
-    InputNumber,
-    Popconfirm,
-    Select,
-    Statistic,
-    Switch,
-    Table,
-    Tabs,
-    Tag,
-    message,
-} from 'antd';
+import { Alert, Button, Card, Form, Input, InputNumber, Popconfirm, Select, Switch, Table, Tag, message } from 'antd';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { dateText, errorText, sessionApi, vnd } from '../lib/sessionApi';
@@ -21,45 +6,6 @@ import type { PageData } from '../lib/sessionApi';
 import { readShopeeOrders } from '../lib/shopeeCsv';
 import useApi from '../lib/useApi';
 import { OrdersTable, platforms } from '../pages/Orders';
-
-const usdKeys = new Set([
-    'total_commission',
-    'total_user_commission',
-    'total_fee',
-    'total_profit',
-    'available_balance',
-    'pending_balance',
-    'rejected_balance',
-    'total_paid',
-    'total_paid_commission',
-]);
-const labels: Record<string, string> = {
-    total_users: 'Tổng người dùng',
-    new_users: 'Người dùng mới',
-    users_with_orders: 'Có đơn hàng',
-    users_generate_link: 'Đã tạo link',
-    total_orders: 'Tổng đơn hàng',
-    completed_orders: 'Đã hoàn thành',
-    pending_orders: 'Đang chờ',
-    cancelled_orders: 'Đã hủy',
-    total_commission: 'Hoa hồng sàn',
-    total_user_commission: 'Hoa hồng người dùng',
-    total_fee: 'Tổng phí',
-    total_profit: 'Lợi nhuận',
-    available_balance: 'Số dư khả dụng',
-    pending_balance: 'Chờ xử lý',
-    rejected_balance: 'Đã từ chối',
-    total_paid: 'Đã thanh toán',
-    total_links: 'Tổng link',
-    shopee_links: 'Link Shopee',
-    tiktok_links: 'Link TikTok',
-    lazada_links: 'Link Lazada',
-    shopee_orders: 'Đơn Shopee',
-    tiktok_orders: 'Đơn TikTok',
-    lazada_orders: 'Đơn Lazada',
-    total_paid_commission: 'Tổng hoa hồng',
-    total_completed_order: 'Đơn hoàn thành',
-};
 
 type Row = {
     id: number;
@@ -105,93 +51,6 @@ const status = (row: Row) => (
         {row.status === 'success' ? 'Thành công' : row.status === 'rejected' ? 'Từ chối' : 'Đang chờ'}
     </Tag>
 );
-
-function Metrics({ path }: { path: string }) {
-    const data = useApi<Record<string, number | null>>(path);
-    if (data.error) return <Alert type="error" title={data.error} />;
-    return (
-        <Card loading={data.loading}>
-            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-                {Object.entries(data.data ?? {}).map(([key, value]) => (
-                    <Statistic
-                        key={key}
-                        title={labels[key] ?? key}
-                        value={usdKeys.has(key) ? vnd.format(value ?? 0) : Number(value ?? 0)}
-                    />
-                ))}
-            </div>
-        </Card>
-    );
-}
-
-export function Dashboard() {
-    const [month, setMonth] = useState('');
-    const [period, setPeriod] = useState<'allTime' | 'monthly'>('allTime');
-    const board = useApi<
-        Record<'allTime' | 'monthly', { userId: number; name: string; totalOrders: number; totalCommission: string }[]>
-    >(`/stat/leaderboard${month ? `?month=${month}` : ''}`);
-    return (
-        <div className="space-y-4">
-            <Metrics path="/admin/analytics?key=stat-analytic" />
-            <Card title="Bảng xếp hạng">
-                <div className="mb-4 flex flex-wrap gap-3">
-                    <Select
-                        value={period}
-                        onChange={setPeriod}
-                        options={[
-                            { label: 'Toàn thời gian', value: 'allTime' },
-                            { label: 'Theo tháng', value: 'monthly' },
-                        ]}
-                    />
-                    {period === 'monthly' && (
-                        <input
-                            type="month"
-                            aria-label="Tháng xếp hạng"
-                            value={month}
-                            onChange={(e) => setMonth(e.target.value)}
-                        />
-                    )}
-                </div>
-                {board.error && <Alert type="error" title={board.error} />}
-                <Table
-                    rowKey="userId"
-                    loading={board.loading}
-                    pagination={false}
-                    dataSource={board.data?.[period] ?? []}
-                    columns={[
-                        { title: 'Thành viên', dataIndex: 'name' },
-                        { title: 'Đơn hoàn thành', dataIndex: 'totalOrders' },
-                        { title: 'Hoa hồng', render: (_, row) => vnd.format(Number(row.totalCommission)) },
-                    ]}
-                />
-            </Card>
-        </div>
-    );
-}
-
-export function Analytics() {
-    const [month, setMonth] = useState('');
-    const [tab, setTab] = useState('commission');
-    return (
-        <div className="space-y-4">
-            <label className="flex gap-3">
-                Tháng thống kê <input type="month" value={month} onChange={(event) => setMonth(event.target.value)} />
-            </label>
-            <Tabs
-                activeKey={tab}
-                onChange={setTab}
-                items={[
-                    { key: 'commission', label: 'Hoa hồng' },
-                    { key: 'order', label: 'Đơn hàng' },
-                    { key: 'wallet', label: 'Ví' },
-                    { key: 'affiliate', label: 'Affiliate' },
-                    { key: 'user', label: 'Người dùng' },
-                ]}
-            />
-            <Metrics path={`/admin/analytics?key=${tab}-analytic${month ? `&month=${month}` : ''}`} />
-        </div>
-    );
-}
 
 type Filter = { name: string; label: string; options?: [value: string, label: string][]; date?: boolean };
 
@@ -540,7 +399,7 @@ export function Transactions() {
                     onSubmit={(event) => {
                         event.preventDefault();
                         const value = new FormData(event.currentTarget).get('id');
-                        setId(String(value ?? '').trim());
+                        setId(typeof value === 'string' ? value.trim() : '');
                     }}
                     className="flex flex-wrap gap-2"
                 >

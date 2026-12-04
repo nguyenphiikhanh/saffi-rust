@@ -306,76 +306,16 @@ async fn batch_shopee_link(
     let Some(base_api) = config.base_api.as_deref().filter(|value| !value.trim().is_empty()) else {
         return Ok(None);
     };
-    let rust_cookie_key = if blacklist {
-        "saffi-rust:shopee-blacklist:cookie"
-    } else {
-        "saffi-rust:shopee:cookie"
-    };
-    let legacy_cookie_key = if blacklist {
-        "shopee-blacklist:cookie"
-    } else {
-        "shopee:cookie"
-    };
-    let mut cookie_data = cache.get::<Value>(rust_cookie_key).await.ok().flatten();
-    if cookie_data.is_none() {
-        // A legacy cookie can be read only when its cache driver stored JSON, not PHP serialize().
-        cookie_data = cache.get::<Value>(legacy_cookie_key).await.ok().flatten();
-    }
-    if cookie_data
-        .as_ref()
-        .and_then(|value| value.get("cookie"))
-        .and_then(Value::as_str)
-        .is_none_or(str::is_empty)
-    {
-        cookie_data = cache.get::<Value>("saffi-rust:shopee:cookie").await.ok().flatten();
-        if cookie_data.is_none() {
-            cookie_data = cache.get::<Value>("shopee:cookie").await.ok().flatten();
-        }
-    }
-    let Some(cookie) = cookie_data
-        .as_ref()
-        .and_then(|value| value.get("cookie"))
-        .and_then(Value::as_str)
-        .filter(|value| !value.is_empty())
-    else {
-        return Ok(None);
-    };
-
     let params = [json!({"originalLink": original_link, "advancedLinkParams": {"subId1": sub_id}})];
-    let Some(payload) = send_shopee_batch(base_api, cookie, &params).await? else {
-        return Ok(None);
-    };
-    let Some(item) = payload.pointer("/data/batchCustomLink/0") else {
-        return Ok(None);
-    };
-    if item.get("failCode").and_then(Value::as_i64) != Some(0) {
-        return Ok(None);
-    }
-    Ok(item.get("shortLink").and_then(Value::as_str).map(str::to_owned))
+    Ok(
+        try_shopee_batch(cache, base_api, blacklist, &params, "Convert link Shopee")
+            .await?
+            .and_then(|items| items.first()?.get("shortLink")?.as_str().map(str::to_owned)),
+    )
 }
 
 pub(super) async fn batch_replace(params: &[Value]) -> laravel::Result<Vec<Value>> {
     let cache = laravel::cache::memo()?;
-    let mut cookie_data = super::system_config::read_cookie(&cache, true).await;
-    if cookie_data.is_none() {
-        cookie_data = super::system_config::read_cookie(&cache, false).await;
-    }
-    let cookie = cookie_data
-        .as_ref()
-        .filter(|data| {
-            data.get("expires_at")
-                .and_then(Value::as_i64)
-                .is_none_or(|expires| expires > laravel::now().timestamp().as_second() + 86400)
-        })
-        .and_then(|data| data.get("cookie"))
-        .and_then(Value::as_str)
-        .filter(|value| !value.is_empty())
-        .ok_or_else(|| {
-            laravel::abort_with(
-                500,
-                "Không thể thay link Shopee. Cookie chưa được cài đặt hoặc đã hết hạn.",
-            )
-        })?;
     let app = laravel::config();
     let base_api = app
         .section::<crate::config::services::ShopeeAffiliate>()
@@ -383,15 +323,53 @@ pub(super) async fn batch_replace(params: &[Value]) -> laravel::Result<Vec<Value
         .as_deref()
         .filter(|value| !value.trim().is_empty())
         .ok_or_else(|| laravel::abort(503))?;
-    send_shopee_batch(base_api, cookie, params)
+
+    try_shopee_batch(&cache, base_api, true, params, "Batch replace link Shopee")
         .await?
-        .and_then(|payload| {
+        .ok_or_else(|| {
+            laravel::abort_with(
+                500,
+                "Không thể thay link Shopee. Kiểm tra cấu hình cookie hoặc thử lại.",
+            )
+        })
+}
+
+async fn try_shopee_batch(
+    cache: &Repository,
+    base_api: &str,
+    blacklist: bool,
+    params: &[Value],
+    action: &str,
+) -> laravel::Result<Option<Vec<Value>>> {
+    use super::system_config::{read_cookie, usable_cookie, warn_cookie_problem};
+    let mut cookie_data = read_cookie(cache, blacklist).await;
+    if blacklist && cookie_data.as_ref().and_then(usable_cookie).is_none() {
+        cookie_data = read_cookie(cache, false).await;
+    }
+    let Some(cookie) = cookie_data.as_ref().and_then(usable_cookie) else {
+        warn_cookie_problem(cache, action).await;
+        return Ok(None);
+    };
+    let result = send_shopee_batch(base_api, cookie, params).await.map(|payload| {
+        payload.and_then(|payload| {
             payload
                 .pointer("/data/batchCustomLink")
                 .and_then(Value::as_array)
                 .cloned()
         })
-        .ok_or_else(|| laravel::abort(500))
+    });
+    if !matches!(&result, Ok(Some(items)) if !items.is_empty() && items.iter().all(valid_shopee_link)) {
+        warn_cookie_problem(cache, action).await;
+    }
+    result
+}
+
+fn valid_shopee_link(item: &Value) -> bool {
+    item.get("failCode").and_then(Value::as_i64) == Some(0)
+        && item
+            .get("shortLink")
+            .and_then(Value::as_str)
+            .is_some_and(|link| !link.is_empty())
 }
 
 async fn send_shopee_batch(base_api: &str, cookie: &str, params: &[Value]) -> laravel::Result<Option<Value>> {

@@ -22,6 +22,10 @@
 - [x] Dựng lại `/ho-so` theo PHP với thẻ hồ sơ, tiến độ hạng và ba tab Cá Nhân, Ngân Hàng, Bảo Mật. Đã kiểm tra các thao tác lưu trên Chromium với MariaDB kiểm thử.
 - [x] Khu quản trị gồm tổng quan, analytics, đơn hàng, rút tiền, user, blacklist, lịch sử giao dịch, lịch sử link, công cụ và quà điểm danh.
 - [x] Cài đặt admin gồm cấu hình chung, Shopee, TikTok, Lazada, ảnh branding và email template.
+- [x] Cảnh báo Shopee Cookie thường và nhóm ghim ở trang cấu hình. Luồng chuyển hoặc thay link đã nối Telegram, có công tắc và chống gửi trùng. Đã kiểm tra với Telegram giả lập.
+- [x] Dựng lại layout admin theo PHP với sidebar thu gọn, menu dạng ngăn trên mobile và menu cài đặt riêng. Đã kiểm tra 15 màn hình ở 320, 390, 768, 1024 và 1440 px.
+- [x] Trang tổng quan `/admin` theo PHP với bảng xếp hạng chọn tháng và giao dịch gần đây có tải thêm. Đã kiểm tra Chromium ở 390 và 1280 px.
+- [x] Trang `/admin/analytics` theo PHP với tám chỉ số, ba biểu đồ ECharts và bộ lọc tháng cập nhật năm nhóm số liệu. Đã kiểm tra Chromium ở 390 và 1280 px với dữ liệu API giả lập.
 - [x] Chuyển hướng `/r/:code` và giữ mã giới thiệu khi khách sang trang đăng nhập.
 - [x] Trang 404, manifest PWA theo bản PHP, metadata và bố cục mobile.
 - [x] Dựng lại khung thành viên theo PHP với thanh điều hướng desktop, thanh dưới và menu Thêm trên mobile, menu tài khoản và footer. Đã kiểm tra 9 trang trên Chromium ở 320, 390, 768, 1024 và 1440 px.

@@ -1,13 +1,16 @@
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::Duration;
 
 use laravel::cache::Repository;
 use laravel::db::{self, col, values};
 use laravel::prelude::*;
-use laravel::time::Timestamp;
+use laravel::time::{Timestamp, ToSpan};
 use laravel::validation::ValidRequest;
 use serde_json::{Value, json};
 
+use crate::config::services::{AppTimezone, Telegram};
 use crate::models::User;
+
+const COOKIE_NOTICE_KEY: &str = "shopee_cookie_expired_notified";
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -22,21 +25,13 @@ pub async fn get_shopee_cookie(Authenticated(admin): Authenticated<User>) -> lar
     let cache = laravel::cache::memo()?;
     let regular = read_cookie(&cache, false).await;
     let blacklist = read_cookie(&cache, true).await;
-    let notify_config: Option<String> = db::table("system_configs")
-        .filter(col("key").eq("shopee_cookie_notify"))
-        .value("value")
-        .await?;
-    let telegram_notify = notify_config
-        .and_then(|value| serde_json::from_str::<Value>(&value).ok())
-        .and_then(|value| value.get("telegram_notify_on_expired").and_then(Value::as_bool))
-        .unwrap_or(true);
-
+    let now = laravel::now().timestamp().as_second();
     Ok(Json(json!({
         "success": true,
         "data": {
-            "shopee_cookies": cookie_status(regular.as_ref()),
-            "shopee_blacklist_cookies": cookie_status(blacklist.as_ref()),
-            "telegram_notify_on_expired": telegram_notify,
+            "shopee_cookies": cookie_status(regular.as_ref(), now),
+            "shopee_blacklist_cookies": cookie_status(blacklist.as_ref(), now),
+            "telegram_notify_on_expired": telegram_notify_enabled().await?,
         },
         "message": "The request has succeeded."
     })))
@@ -65,10 +60,7 @@ pub async fn update_shopee_cookie(
     }
 
     if let Some(cookie) = form.shopee_cookies.as_deref().filter(|value| !value.trim().is_empty()) {
-        let now = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_secs();
+        let now = laravel::now().timestamp().as_second();
         let key = if form.blacklist.unwrap_or(false) {
             "saffi-rust:shopee-blacklist:cookie"
         } else {
@@ -88,7 +80,7 @@ pub async fn update_shopee_cookie(
             .await?;
         // Keep the existing PHP Telegram notifier lifecycle in sync. `forget` works on the
         // shared cache key without decoding PHP's serialized cache value.
-        cache.forget("shopee_cookie_expired_notified").await?;
+        cache.forget(COOKIE_NOTICE_KEY).await?;
     }
 
     Ok(Json(json!({
@@ -118,7 +110,7 @@ pub(super) async fn read_cookie(cache: &Repository, blacklist: bool) -> Option<V
     cache.get::<Value>(legacy_key).await.ok().flatten()
 }
 
-fn cookie_status(cookie: Option<&Value>) -> String {
+fn cookie_status(cookie: Option<&Value>, now: i64) -> String {
     let Some(cookie) = cookie.filter(|value| {
         value
             .get("cookie")
@@ -127,22 +119,91 @@ fn cookie_status(cookie: Option<&Value>) -> String {
     }) else {
         return "Cookie not set.".to_owned();
     };
-    let now = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_secs() as i64;
-    let expires_at = cookie.get("expires_at").and_then(Value::as_i64).or_else(|| {
-        let updated_at = cookie.get("updated_at")?.as_str()?.parse::<Timestamp>().ok()?;
-        Some(updated_at.as_second().saturating_add(7 * 24 * 60 * 60))
-    });
-    let Some(expires_at) = expires_at else {
+    let Some(expires_at) = cookie_expiry(cookie) else {
         return "Cookie set. Remaining days unavailable.".to_owned();
     };
-    let remaining_days = (expires_at - now) / (24 * 60 * 60);
-    if remaining_days > 0 {
-        format!("Cookie set. Remaining {remaining_days} day(s).")
+    let remaining = expires_at - now;
+    if remaining > 0 {
+        let days = (remaining + 86_399) / 86_400;
+        format!("Cookie set. Remaining {days} day(s).")
     } else {
         "Cookie expired. Please update a new cookie.".to_owned()
+    }
+}
+
+fn cookie_expiry(data: &Value) -> Option<i64> {
+    data.get("expires_at").and_then(Value::as_i64).or_else(|| {
+        let updated = data.get("updated_at")?.as_str()?.parse::<Timestamp>().ok()?;
+        Some(updated.as_second().saturating_add(7 * 86_400))
+    })
+}
+
+pub(super) fn usable_cookie(data: &Value) -> Option<&str> {
+    if cookie_expiry(data).is_some_and(|expires| expires <= laravel::now().timestamp().as_second()) {
+        return None;
+    }
+    data.get("cookie")
+        .and_then(Value::as_str)
+        .filter(|value| !value.trim().is_empty())
+}
+
+async fn telegram_notify_enabled() -> laravel::Result<bool> {
+    let notify_config: Option<String> = db::table("system_configs")
+        .filter(col("key").eq("shopee_cookie_notify"))
+        .value("value")
+        .await?;
+    Ok(notify_config
+        .and_then(|value| serde_json::from_str::<Value>(&value).ok())
+        .and_then(|value| value.get("telegram_notify_on_expired").and_then(Value::as_bool))
+        .unwrap_or(true))
+}
+
+pub(super) async fn warn_cookie_problem(cache: &Repository, action: &str) {
+    let config = laravel::config();
+    let telegram = config.section::<Telegram>();
+    let Some(chat_id) = telegram.chat_id.as_deref().filter(|id| !id.trim().is_empty()) else {
+        return;
+    };
+    let endpoint = telegram
+        .post_url
+        .as_deref()
+        .filter(|url| !url.trim().is_empty())
+        .or_else(|| telegram.legacy_post_url.as_deref().filter(|url| !url.trim().is_empty()))
+        .map(str::to_owned)
+        .or_else(|| {
+            telegram
+                .bot_token
+                .as_deref()
+                .filter(|token| !token.trim().is_empty())
+                .map(|token| format!("https://api.telegram.org/bot{token}/sendMessage"))
+        });
+    let Some(endpoint) = endpoint else {
+        return;
+    };
+    if !matches!(telegram_notify_enabled().await, Ok(true))
+        || !matches!(
+            cache
+                .add(COOKIE_NOTICE_KEY, true, Duration::from_secs(30 * 86_400))
+                .await,
+            Ok(true)
+        )
+    {
+        return;
+    }
+    let now = laravel::now();
+    let timezone = &config.section::<AppTimezone>().timezone;
+    let local = now.clone().in_tz(timezone).unwrap_or(now);
+    let time = local.format("%H:%M:%S %d/%m/%Y");
+    let response = laravel::http::client::post(endpoint)
+        .timeout(5.seconds())
+        .json(&json!({
+            "chat_id": chat_id,
+            "text": format!("⚠️ *[CẢNH BÁO HỆ THỐNG]*\nShopee Cookie đã hết hạn hoặc không hoạt động!\n\n📍 *Thao tác phát hiện:* {action}\n⏰ *Thời gian:* {time}\n\n👉 *Vui lòng đăng nhập Admin để làm mới Cookie.*"),
+            "parse_mode": "Markdown",
+        }))
+        .await;
+    if !response.is_ok_and(|response| response.successful()) {
+        tracing::warn!("Could not send Shopee cookie status notification to Telegram");
     }
 }
 
@@ -161,17 +222,20 @@ mod tests {
 
     #[test]
     fn reports_missing_cookie_without_leaking_values() {
-        assert_eq!(cookie_status(None), "Cookie not set.");
-        assert_eq!(cookie_status(Some(&json!({"cookie": ""}))), "Cookie not set.");
+        assert_eq!(cookie_status(None, 2), "Cookie not set.");
+        assert_eq!(cookie_status(Some(&json!({"cookie": ""})), 2), "Cookie not set.");
     }
 
     #[test]
     fn reports_an_expired_cookie() {
         assert_eq!(
-            cookie_status(Some(&json!({
-                "cookie": "secret",
-                "expires_at": 1,
-            }))),
+            cookie_status(
+                Some(&json!({
+                    "cookie": "secret",
+                    "expires_at": 1,
+                })),
+                2
+            ),
             "Cookie expired. Please update a new cookie."
         );
     }

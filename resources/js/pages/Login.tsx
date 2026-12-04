@@ -37,11 +37,12 @@ function readReferralCode() {
     }
 }
 
-
 export default function Login({ settings, google_error, status }: Props) {
     const { data, setData, post, processing, errors } = useForm({ email: '', password: '' });
     const { url } = usePage();
-    useEffect(() => { readReferralCode(); }, [url]);
+    useEffect(() => {
+        readReferralCode();
+    }, [url]);
     const [activeMode, setActiveMode] = useState<LoginMode>('google');
     const [errorMessage, setErrorMessage] = useState(google_error ?? '');
     const zaloUrl = /^https?:\/\//i.test(settings.contact_zalo) ? settings.contact_zalo : 'https://zalo.me/';
@@ -77,7 +78,11 @@ export default function Login({ settings, google_error, status }: Props) {
             <div className="login-page mx-auto w-full max-w-md">
                 <div className="mb-8 text-center">
                     {settings.logo_light && (
-                        <img src={settings.logo_light} alt={settings.site_name} className="mx-auto mb-4 h-20 w-52 object-contain" />
+                        <img
+                            src={settings.logo_light}
+                            alt={settings.site_name}
+                            className="mx-auto mb-4 h-20 w-52 object-contain"
+                        />
                     )}
                     <h1 className="mb-2 text-2xl font-black tracking-tight text-slate-800 dark:text-slate-100">
                         Mua sắm, <span className="text-[#ee4d2d]">Hoàn Tiền Thật</span>
@@ -127,8 +132,13 @@ export default function Login({ settings, google_error, status }: Props) {
                             </div>
 
                             <div className="flex items-start gap-2 rounded-lg border border-slate-100 bg-slate-50 p-3 text-xs font-medium text-slate-500 dark:border-slate-800 dark:bg-slate-900/50">
-                                <span className="mt-0.5 shrink-0 text-blue-500" aria-hidden="true">ⓘ</span>
-                                <span>Google là phương thức đăng nhập chính và được hệ thống khuyến nghị để đảm bảo an toàn.</span>
+                                <span className="mt-0.5 shrink-0 text-blue-500" aria-hidden="true">
+                                    ⓘ
+                                </span>
+                                <span>
+                                    Google là phương thức đăng nhập chính và được hệ thống khuyến nghị để đảm bảo an
+                                    toàn.
+                                </span>
                             </div>
                         </div>
                     ) : (
@@ -147,7 +157,9 @@ export default function Login({ settings, google_error, status }: Props) {
 
                             <form className="space-y-4" onSubmit={submit}>
                                 <label className="block">
-                                    <span className="mb-1.5 block text-xs font-bold text-slate-600 dark:text-slate-400">Email tài khoản</span>
+                                    <span className="mb-1.5 block text-xs font-bold text-slate-600 dark:text-slate-400">
+                                        Email tài khoản
+                                    </span>
                                     <Input
                                         type="email"
                                         autoComplete="username"
@@ -161,7 +173,9 @@ export default function Login({ settings, google_error, status }: Props) {
                                     />
                                 </label>
                                 <label className="block">
-                                    <span className="mb-1.5 block text-xs font-bold text-slate-600 dark:text-slate-400">Mật khẩu</span>
+                                    <span className="mb-1.5 block text-xs font-bold text-slate-600 dark:text-slate-400">
+                                        Mật khẩu
+                                    </span>
                                     <Input.Password
                                         autoComplete="current-password"
                                         placeholder="Nhập mật khẩu..."
@@ -178,11 +192,16 @@ export default function Login({ settings, google_error, status }: Props) {
                                     disabled={processing || !data.email || !data.password}
                                     className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#ee4d2d] text-sm font-bold text-white shadow-md shadow-rose-500/20 transition-colors hover:bg-[#d63b1d] disabled:cursor-not-allowed disabled:opacity-50"
                                 >
-                                    {processing && <span className="h-4 w-4 animate-spin rounded-full border-b-2 border-white" />}
+                                    {processing && (
+                                        <span className="h-4 w-4 animate-spin rounded-full border-b-2 border-white" />
+                                    )}
                                     <span>{processing ? 'Đang đăng nhập…' : 'Đăng Nhập Với Mật Khẩu'}</span>
                                 </button>
                             </form>
-                            <a href="/quen-mat-khau" className="block text-right text-sm text-[#ee4d2d] hover:underline">
+                            <a
+                                href="/quen-mat-khau"
+                                className="block text-right text-sm text-[#ee4d2d] hover:underline"
+                            >
                                 Quên mật khẩu?
                             </a>
                         </div>
@@ -191,12 +210,17 @@ export default function Login({ settings, google_error, status }: Props) {
                     <div className="my-6 h-px w-full bg-slate-100 dark:bg-slate-800" />
                     <p className="text-center text-xs font-medium text-slate-500">
                         Bằng việc tiếp tục, bạn đồng ý với{' '}
-                        <a href="#" className="text-blue-500 hover:underline">Điều khoản &amp; Chính sách</a> của chúng tôi.
+                        <a href="#" className="text-blue-500 hover:underline">
+                            Điều khoản &amp; Chính sách
+                        </a>{' '}
+                        của chúng tôi.
                     </p>
                 </section>
 
                 <div className="mt-8 flex flex-col items-center">
-                    <span className="mb-4 text-xs font-bold uppercase tracking-widest text-slate-400">Hỗ trợ &amp; Kết nối</span>
+                    <span className="mb-4 text-xs font-bold uppercase tracking-widest text-slate-400">
+                        Hỗ trợ &amp; Kết nối
+                    </span>
                     <div className="flex gap-4">
                         <a
                             href={zaloUrl}
@@ -225,17 +249,36 @@ export default function Login({ settings, google_error, status }: Props) {
 function GoogleMark() {
     return (
         <svg className="h-5 w-5 shrink-0" viewBox="0 0 48 48" aria-hidden="true">
-            <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z" />
-            <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.25 5.47-4.73 7.16l7.28 5.65c4.25-3.92 6.69-9.7 6.69-17.28Z" />
-            <path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.88.93 7.55 2.56 10.78l7.97-6.19Z" />
-            <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.78l-7.28-5.65c-2.02 1.35-4.6 2.16-8.62 2.16-6.26 0-11.57-4.22-13.47-9.91l-7.97 6.19C6.51 42.62 14.62 48 24 48Z" />
+            <path
+                fill="#EA4335"
+                d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"
+            />
+            <path
+                fill="#4285F4"
+                d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.25 5.47-4.73 7.16l7.28 5.65c4.25-3.92 6.69-9.7 6.69-17.28Z"
+            />
+            <path
+                fill="#FBBC05"
+                d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.88.93 7.55 2.56 10.78l7.97-6.19Z"
+            />
+            <path
+                fill="#34A853"
+                d="M24 48c6.48 0 11.93-2.13 15.9-5.78l-7.28-5.65c-2.02 1.35-4.6 2.16-8.62 2.16-6.26 0-11.57-4.22-13.47-9.91l-7.97 6.19C6.51 42.62 14.62 48 24 48Z"
+            />
         </svg>
     );
 }
 
 function MailMark() {
     return (
-        <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+        <svg
+            className="h-5 w-5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            aria-hidden="true"
+        >
             <rect x="3" y="5" width="18" height="14" rx="2" />
             <path d="m4 7 8 6 8-6" />
         </svg>

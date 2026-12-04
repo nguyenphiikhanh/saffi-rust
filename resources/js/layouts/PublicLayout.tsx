@@ -192,7 +192,9 @@ export default function PublicLayout({ children, name, logo }: Props) {
                                                 type: 'group',
                                                 label: (
                                                     <div className="max-w-56">
-                                                        <strong className="block truncate !font-bold text-slate-800 dark:text-slate-100">{account.name}</strong>
+                                                        <strong className="block truncate !font-bold text-slate-800 dark:text-slate-100">
+                                                            {account.name}
+                                                        </strong>
                                                         <span className="block truncate text-xs">{account.email}</span>
                                                     </div>
                                                 ),

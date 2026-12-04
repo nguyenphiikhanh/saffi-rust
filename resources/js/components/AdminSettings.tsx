@@ -201,41 +201,147 @@ export function PlatformSettings({ platform }: { platform: Platform }) {
                     </Form>
                 )}
             </Card>
+            {platform === 'shopee' && cookie.error && <Alert type="error" showIcon title={cookie.error} />}
             {platform === 'shopee' && (
-                <Card title="Cookie Shopee" loading={cookie.loading}>
-                    {cookie.error && <Alert type="error" title={cookie.error} />}
-                    {cookie.data && (
-                        <>
-                            <p>Cookie thường: {cookie.data.shopee_cookies}</p>
-                            <p>Cookie nhóm ghim: {cookie.data.shopee_blacklist_cookies}</p>
-                            <Form
-                                layout="vertical"
-                                className="mt-4"
-                                initialValues={{ telegram_notify_on_expired: cookie.data.telegram_notify_on_expired }}
-                                onFinish={(values) => save(`${root}/shopee_cookie`, 'PUT', values, cookie.reload)}
-                            >
-                                <Form.Item name="shopee_cookies" label="Cookie mới">
-                                    <Input.Password autoComplete="off" />
-                                </Form.Item>
-                                <Form.Item name="blacklist" label="Lưu vào nhóm ghim" valuePropName="checked">
-                                    <Switch />
-                                </Form.Item>
-                                <Form.Item
-                                    name="telegram_notify_on_expired"
-                                    label="Thông báo Telegram khi hết hạn"
-                                    valuePropName="checked"
-                                >
-                                    <Switch />
-                                </Form.Item>
-                                <Button type="primary" htmlType="submit" loading={busy}>
-                                    Lưu cookie
-                                </Button>
-                            </Form>
-                        </>
-                    )}
+                <Card loading={cookie.loading}>
+                    <div className="flex items-center justify-between gap-4">
+                        <div>
+                            <h3 className="text-sm font-black">🤖 Gửi thông báo bot Telegram khi hết hạn Cookie</h3>
+                            <p className="mt-1 text-xs leading-5 text-slate-500">
+                                Gửi một cảnh báo khi Shopee Cookie hết hạn hoặc không dùng được lúc chuyển đổi hoặc thay
+                                link.
+                            </p>
+                        </div>
+                        <Switch
+                            aria-label="Gửi thông báo bot Telegram khi hết hạn Cookie"
+                            checked={cookie.data?.telegram_notify_on_expired ?? false}
+                            disabled={!cookie.data || busy}
+                            loading={busy}
+                            onChange={(enabled) =>
+                                void save(
+                                    `${root}/shopee_cookie`,
+                                    'PUT',
+                                    { telegram_notify_on_expired: enabled },
+                                    cookie.reload,
+                                )
+                            }
+                        />
+                    </div>
                 </Card>
             )}
+            {cookie.data && (
+                <>
+                    <ShopeeCookieCard
+                        title="Shopee Cookie"
+                        description="Cookie của tài khoản Shopee dùng cho tác vụ tự động."
+                        status={cookie.data.shopee_cookies}
+                        busy={busy}
+                        onSave={(value, done) =>
+                            void save(
+                                `${root}/shopee_cookie`,
+                                'PUT',
+                                { shopee_cookies: value, blacklist: false },
+                                () => {
+                                    done();
+                                    cookie.reload();
+                                },
+                            )
+                        }
+                    />
+                    <ShopeeCookieCard
+                        title="Shopee Blacklist Cookie"
+                        description="Cookie dùng cho người dùng bị ghim hủy hoa hồng."
+                        status={cookie.data.shopee_blacklist_cookies}
+                        busy={busy}
+                        onSave={(value, done) =>
+                            void save(
+                                `${root}/shopee_cookie`,
+                                'PUT',
+                                { shopee_cookies: value, blacklist: true },
+                                () => {
+                                    done();
+                                    cookie.reload();
+                                },
+                            )
+                        }
+                    />
+                </>
+            )}
         </div>
+    );
+}
+
+function ShopeeCookieCard({
+    title,
+    description,
+    status,
+    busy,
+    onSave,
+}: {
+    title: string;
+    description: string;
+    status: string;
+    busy: boolean;
+    onSave: (value: string, done: () => void) => void;
+}) {
+    const [editing, setEditing] = useState(false);
+    const [value, setValue] = useState('');
+    const warning = /expired|not set/i.test(status);
+    const label = /expired/i.test(status)
+        ? 'Cookie đã hết hạn. Vui lòng cập nhật cookie mới.'
+        : /not set/i.test(status)
+          ? 'Cookie chưa được cấu hình.'
+          : status;
+
+    function close() {
+        setValue('');
+        setEditing(false);
+    }
+
+    return (
+        <Card>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                    <h3 className="text-sm font-extrabold">{title}</h3>
+                    <p className="mt-1 text-xs text-slate-500">{description}</p>
+                </div>
+                {!editing && (
+                    <Button type="primary" size="small" onClick={() => setEditing(true)}>
+                        Cập nhật
+                    </Button>
+                )}
+            </div>
+            <div className="mt-4">
+                {editing ? (
+                    <div className="space-y-3">
+                        <Input.Password
+                            aria-label={`${title} mới`}
+                            autoComplete="off"
+                            placeholder="Dán cookie mới vào đây..."
+                            value={value}
+                            onChange={(event) => setValue(event.target.value)}
+                        />
+                        <div className="flex justify-end gap-2">
+                            <Button disabled={busy} onClick={close}>
+                                Hủy
+                            </Button>
+                            <Button
+                                type="primary"
+                                loading={busy}
+                                disabled={!value.trim()}
+                                onClick={() => onSave(value.trim(), close)}
+                            >
+                                Lưu cookie
+                            </Button>
+                        </div>
+                    </div>
+                ) : warning ? (
+                    <Alert type="warning" showIcon title={label} />
+                ) : (
+                    <p className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">{label}</p>
+                )}
+            </div>
+        </Card>
     );
 }
 

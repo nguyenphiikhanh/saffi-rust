@@ -11,8 +11,9 @@
 @source not '../../target';
 
 @theme {
-    --font-sans: 'Roboto', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans:
+        'Roboto', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
+        'Noto Color Emoji';
     --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
 }
 
@@ -23,9 +24,19 @@
 }
 
 @keyframes member-cashback-shake {
-    0%, 10%, 30%, 100% { transform: rotate(0); }
-    15%, 25% { transform: rotate(-10deg) scale(1.05); }
-    20% { transform: rotate(10deg) scale(1.05); }
+    0%,
+    10%,
+    30%,
+    100% {
+        transform: rotate(0);
+    }
+    15%,
+    25% {
+        transform: rotate(-10deg) scale(1.05);
+    }
+    20% {
+        transform: rotate(10deg) scale(1.05);
+    }
 }
 
 @media (prefers-reduced-motion: no-preference) {

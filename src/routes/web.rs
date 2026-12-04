@@ -22,13 +22,10 @@ pub fn routes(route: &mut Router) {
     route.get("/tai-chinh", account_pages::finance);
     route.get("/qua-tang", account_pages::gifts);
     route.get("/hoan-tien", account_pages::cashback);
-    route
-        .middleware(Authenticate)
-        .prefix("/app-data")
-        .group(|route| {
-            route.post("/link/convert", link::convert_web);
-            super::api::account_routes(route);
-        });
+    route.middleware(Authenticate).prefix("/app-data").group(|route| {
+        route.post("/link/convert", link::convert_web);
+        super::api::account_routes(route);
+    });
     route.get("/huong-dan", public_pages::guide);
     route.get("/ho-tro", public_pages::support);
     route.get("/gioi-thieu", referral::show);
