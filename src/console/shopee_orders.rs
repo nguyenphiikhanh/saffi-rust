@@ -207,7 +207,7 @@ async fn fetch(
         let size = PAGE_SIZE.to_string();
         let page = page.to_string();
         let mut params = vec![("page_size", size.as_str())];
-        let cookie_header = match shop {
+        match shop {
             Shop::Shopee => {
                 params.extend([
                     ("page_num", page.as_str()),
@@ -215,7 +215,6 @@ async fn fetch(
                     ("purchase_time_e", to.unwrap_or_default()),
                     ("version", "1"),
                 ]);
-                "Cookie"
             }
             Shop::ShopeeFood => {
                 params.push(("page", page.as_str()));
@@ -224,13 +223,32 @@ async fn fetch(
                         .into_iter()
                         .filter_map(|(name, value)| value.map(|value| (name, value))),
                 );
-                "X-SPF-Cookie"
             }
+        }
+        let request = match shop {
+            Shop::Shopee => client::get(&endpoint)
+                .header("accept", "*/*")
+                .header(
+                    "user-agent",
+                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+                )
+                .header("sec-fetch-dest", "empty")
+                .header("sec-fetch-site", "same-origin")
+                .header(
+                    "sec-ch-ua",
+                    "\"Google Chrome\";v=\"149\", \"Chromium\";v=\"149\", \"Not)A;Brand\";v=\"24\"",
+                )
+                .header("content-type", "application/json")
+                .header("cookie", cookie),
+            Shop::ShopeeFood => client::get(&endpoint)
+                .header("Accept", "application/json")
+                .header("X-SPF-Cookie", cookie)
+                .header(
+                    "User-Agent",
+                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+                ),
         };
-        let response = client::get(&endpoint)
-            .header("Accept", "application/json")
-            .header("User-Agent", "Mozilla/5.0 Chrome/149.0.0.0 Safari/537.36")
-            .header(cookie_header, cookie)
+        let response = request
             .timeout(60.seconds())
             .query(&params)
             .await
