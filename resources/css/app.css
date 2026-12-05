@@ -4,6 +4,8 @@
 @import '@fontsource/roboto/500.css';
 @import '@fontsource/roboto/700.css';
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @source '../js';
 
 @source not '../../src';
@@ -17,9 +19,20 @@
     --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
 }
 
+:root {
+    color-scheme: light;
+}
+
 @media (max-width: 768px) {
     html:has(.member-layout) {
         font-size: 14px;
+    }
+}
+
+@media (hover: none) and (pointer: coarse) {
+    :where(a, button, input[type='button'], input[type='submit'], [role='button'], [role='menuitem'], [role='tab']) {
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: rgb(238 77 45 / 16%);
     }
 }
 
