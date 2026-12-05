@@ -259,10 +259,16 @@ async fn fetch(
         let payload: Value = response
             .json()
             .map_err(|_| laravel::abort_with(502, "Phản hồi đơn Shopee không hợp lệ."))?;
-        let list = payload
-            .pointer("/data/list")
-            .and_then(Value::as_array)
-            .ok_or_else(|| laravel::abort_with(502, "Phản hồi đơn Shopee thiếu danh sách đơn."))?;
+        let list = match payload.pointer("/data/list") {
+            None | Some(Value::Null) => &[][..],
+            Some(Value::Array(list)) => list.as_slice(),
+            Some(_) => {
+                return Err(laravel::abort_with(
+                    502,
+                    "Phản hồi đơn Shopee có danh sách đơn không hợp lệ.",
+                ));
+            }
+        };
         rows.extend(list.iter().cloned());
         let total = number(&payload["data"], "total_count");
         if list.len() < PAGE_SIZE || total.is_some_and(|total| total > 0.0 && rows.len() as f64 >= total) {
